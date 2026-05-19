@@ -11,7 +11,7 @@
 </head>
 <body class="games-page">
 
-  <canvas id="games-bg-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;"></canvas>
+  <canvas id="gamesBgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;"></canvas>
 
   <!-- Hero -->
   <section class="page-hero games-hero">
@@ -238,196 +238,273 @@
 
 <script>
 (function(){
-  const cv = document.getElementById('games-bg-canvas');
+  const cv = document.getElementById('gamesBgCanvas');
+  if (!cv) return;
   const ctx = cv.getContext('2d');
-  let W, H, T = 0;
-  let mx = 0, my = 0, tmx = 0, tmy = 0;
+  const dpr = window.devicePixelRatio || 1;
+  let W, H;
+  let t = 0;
 
-  function resize(){
-    W = cv.width = window.innerWidth;
-    H = cv.height = window.innerHeight;
-    mx = W/2; my = H/2;
-    tmx = W/2; tmy = H/2;
+  // ── Stars ──
+  let stars = [];
+  function makeStars() {
+    stars = [];
+    const count = Math.floor(W * H / 3200);
+    for (let i = 0; i < count; i++) {
+      stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.3, a: Math.random() * 0.5 + 0.2 });
+    }
+  }
+
+  // ── Spheres (14) ──
+  let spheres = [];
+  function makeSpheres() {
+    spheres = [];
+    for (let i = 0; i < 14; i++) {
+      const r = Math.random() * 42 + 18;
+      spheres.push({
+        x: Math.random() * W, y: Math.random() * H, r: r,
+        vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.4,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  // ── Gold Rods (7) ──
+  let rods = [];
+  function makeRods() {
+    rods = [];
+    for (let i = 0; i < 7; i++) {
+      const len = Math.random() * 70 + 55;
+      rods.push({
+        x: Math.random() * W, y: Math.random() * H, len: len,
+        angle: Math.random() * Math.PI * 2,
+        vAngle: (Math.random() - 0.5) * 0.016,
+        vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.35,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    makeStars();
+    makeSpheres();
+    makeRods();
   }
   window.addEventListener('resize', resize);
-  window.addEventListener('mousemove', e => { tmx = e.clientX; tmy = e.clientY; });
   resize();
 
-  function hsl(h,s,l){
-    h=h%360; if(h<0)h+=360;
-    s/=100; l/=100;
-    const c=(1-Math.abs(2*l-1))*s;
-    const x=c*(1-Math.abs((h/60)%2-1));
-    const m=l-c/2;
-    let r=0,g=0,b=0;
-    if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}
-    else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}
-    else if(h<300){r=x;b=c;}else{r=c;b=x;}
-    return `rgb(${Math.round((r+m)*255)},${Math.round((g+m)*255)},${Math.round((b+m)*255)})`;
+  // ── Draw helpers ──
+  function drawBackground() {
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0a1628');
+    bg.addColorStop(1, '#08121e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
   }
 
-  function rgb(offset){
-    return hsl((T * 1.2 + offset) % 360, 100, 58);
-  }
-
-  function rgbA(offset, alpha){
-    const c = rgb(offset);
-    return c.replace('rgb','rgba').replace(')',`,${alpha})`);
-  }
-
-  // Dark angled panel polygons
-  const PANELS = [
-    [[0,0],[0.42,0],[0.28,0.5],[0,0.5]],
-    [[0,0.52],[0.26,0.52],[0.12,1],[0,1]],
-    [[0.44,0],[0.72,0],[0.56,0.5],[0.3,0.5]],
-    [[0.74,0],[1,0],[1,0.48],[0.58,0.48]],
-    [[0.14,0.54],[0.38,0.54],[0.22,1],[0,1]],
-    [[0.3,0.52],[0.7,0.52],[0.86,1],[0.14,1]],
-    [[0.6,0.5],[1,0.5],[1,1],[0.88,1]],
-    [[0.76,0.02],[1,0.02],[1,0.46],[0.6,0.46]],
-  ];
-
-  const PANEL_COLORS = [
-    '#141414','#111111','#161616','#131313',
-    '#121212','#151515','#111111','#141414'
-  ];
-
-  // RGB neon edge lines
-  const EDGES = [
-    {p1:[0.0,0.5],   p2:[0.26,0.5],  off:0},
-    {p1:[0.3,0.5],   p2:[0.56,0.5],  off:40},
-    {p1:[0.58,0.48], p2:[1.0,0.48],  off:80},
-    {p1:[0.14,0.54], p2:[0.38,0.54], off:120},
-    {p1:[0.3,0.52],  p2:[0.7,0.52],  off:180},
-    {p1:[0.6,0.5],   p2:[1.0,0.5],   off:220},
-    {p1:[0.42,0.0],  p2:[0.28,0.5],  off:60},
-    {p1:[0.72,0.0],  p2:[0.56,0.5],  off:100},
-    {p1:[0.26,0.52], p2:[0.12,1.0],  off:140},
-    {p1:[0.38,0.54], p2:[0.22,1.0],  off:160},
-    {p1:[0.7,0.52],  p2:[0.86,1.0],  off:200},
-    {p1:[1.0,0.48],  p2:[1.0,1.0],   off:240},
-    {p1:[0.18,0.1],  p2:[0.38,0.28], off:30},
-    {p1:[0.38,0.28], p2:[0.18,0.46], off:30},
-    {p1:[0.52,0.1],  p2:[0.72,0.28], off:90},
-    {p1:[0.72,0.28], p2:[0.52,0.46], off:90},
-    {p1:[0.0,0.0],   p2:[0.42,0.0],  off:15},
-    {p1:[0.44,0.0],  p2:[0.72,0.0],  off:55},
-    {p1:[0.74,0.0],  p2:[1.0,0.0],   off:75},
-    {p1:[0.0,1.0],   p2:[0.22,1.0],  off:170},
-    {p1:[0.22,1.0],  p2:[0.86,1.0],  off:210},
-    {p1:[0.86,1.0],  p2:[1.0,1.0],   off:250},
-  ];
-
-  function drawPanel(pts, color){
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0]*W, pts[0][1]*H);
-    for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0]*W, pts[i][1]*H);
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
-  }
-
-  function draw(){
-    T++;
-
-    // Smooth lerp mouse
-    mx += (tmx - mx) * 0.07;
-    my += (tmy - my) * 0.07;
-    const px = (mx / W - 0.5);
-    const py = (my / H - 0.5);
-
-    ctx.clearRect(0,0,W,H);
-
-    // Pure dark base
-    ctx.fillStyle = '#0a0a0a';
-    ctx.fillRect(0,0,W,H);
-
-    // Draw panels
-    PANELS.forEach((pts, i) => {
-      // Drop shadow
-      const shadow = pts.map(p => [p[0]+0.003, p[1]+0.003]);
-      drawPanel(shadow, 'rgba(0,0,0,0.6)');
-      // Panel face
-      drawPanel(pts, PANEL_COLORS[i % PANEL_COLORS.length]);
-      // Top-left highlight edge
+  function drawStars() {
+    stars.forEach(s => {
+      ctx.globalAlpha = s.a;
+      ctx.fillStyle = '#fff';
       ctx.beginPath();
-      ctx.moveTo(pts[0][0]*W, pts[0][1]*H);
-      ctx.lineTo(pts[1][0]*W, pts[1][1]*H);
-      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-
-    // Draw RGB neon edges
-    EDGES.forEach((e, i) => {
-      const x1 = e.p1[0]*W, y1 = e.p1[1]*H;
-      const x2 = e.p2[0]*W, y2 = e.p2[1]*H;
-      const col = rgb(e.off + px * 50);
-
-      // Moving glow progress
-      const progress = ((T * 0.007 + i * 0.13) % 1);
-      const segLen = 0.28;
-      const seg1 = Math.max(0, progress - segLen);
-
-      // Dim base line
-      ctx.beginPath();
-      ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-      ctx.strokeStyle = rgbA(e.off + px*50, 0.2);
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Moving bright segment
-      const sx1 = x1+(x2-x1)*seg1, sy1 = y1+(y2-y1)*seg1;
-      const sx2 = x1+(x2-x1)*progress, sy2 = y1+(y2-y1)*progress;
-      const grad = ctx.createLinearGradient(sx1,sy1,sx2,sy2);
-      grad.addColorStop(0,'transparent');
-      grad.addColorStop(1, col);
-      ctx.beginPath();
-      ctx.moveTo(sx1,sy1); ctx.lineTo(sx2,sy2);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 3;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 14;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-
-      // Bright head dot at tip
-      const glowX = x1+(x2-x1)*progress;
-      const glowY = y1+(y2-y1)*progress;
-      ctx.beginPath();
-      ctx.arc(glowX, glowY, 3.5, 0, Math.PI*2);
-      ctx.fillStyle = col;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 18;
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
     });
+    ctx.globalAlpha = 1;
+  }
 
-    // Global diagonal sweep flash
-    const sweepX = (T * 2.0) % (W + H);
+  function drawRod(rod) {
     ctx.save();
-    ctx.globalAlpha = 0.035;
-    ctx.fillStyle = '#ffffff';
+    ctx.translate(rod.x, rod.y);
+    ctx.rotate(rod.angle);
+    const half = rod.len / 2;
+    const thick = 5;
+
+    // Shadow
+    ctx.strokeStyle = '#3a2000';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(sweepX - H, 0);
-    ctx.lineTo(sweepX - H + 70, 0);
-    ctx.lineTo(sweepX + 70, H);
-    ctx.lineTo(sweepX, H);
+    ctx.moveTo(-half, 2);
+    ctx.lineTo(half, 2);
+    ctx.stroke();
+
+    // Gold body gradient
+    const grd = ctx.createLinearGradient(-half, 0, half, 0);
+    grd.addColorStop(0, '#7a4a10');
+    grd.addColorStop(0.3, '#f0c060');
+    grd.addColorStop(0.5, '#ffe090');
+    grd.addColorStop(0.7, '#f0c060');
+    grd.addColorStop(1, '#7a4a10');
+    ctx.strokeStyle = grd;
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-half, 0);
+    ctx.lineTo(half, 0);
+    ctx.stroke();
+
+    // Specular highlight line on top
+    ctx.strokeStyle = 'rgba(255,240,180,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-half + 6, -thick + 1.5);
+    ctx.lineTo(half - 6, -thick + 1.5);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawSphere(sph) {
+    ctx.save();
+    // Main radial gradient
+    const g = ctx.createRadialGradient(
+      sph.x - sph.r * 0.35, sph.y - sph.r * 0.35, sph.r * 0.08,
+      sph.x, sph.y, sph.r
+    );
+    g.addColorStop(0, '#1e3d6e');
+    g.addColorStop(0.5, '#0d1b2e');
+    g.addColorStop(1, '#0a1520');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(sph.x, sph.y, sph.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Specular highlight
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(sph.x - sph.r * 0.3, sph.y - sph.r * 0.3, sph.r * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawController() {
+    const cx = W / 2;
+    const cy = H / 2 + Math.sin(t * 0.6) * 8;
+    const sc = Math.min(W, H) * 0.0018;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+
+    // Glow behind
+    ctx.shadowColor = 'rgba(255,255,255,0.35)';
+    ctx.shadowBlur = 30;
+
+    // Body shape — bezier controller silhouette
+    const bodyGrad = ctx.createRadialGradient(0, -10, 10, 0, 0, 120);
+    bodyGrad.addColorStop(0, '#f0f0f0');
+    bodyGrad.addColorStop(1, '#c8c8c8');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-90, -15);
+    ctx.bezierCurveTo(-100, -40, -80, -55, -55, -50);
+    ctx.bezierCurveTo(-30, -48, -15, -42, 0, -42);
+    ctx.bezierCurveTo(15, -42, 30, -48, 55, -50);
+    ctx.bezierCurveTo(80, -55, 100, -40, 90, -15);
+    ctx.bezierCurveTo(95, 15, 75, 55, 55, 60);
+    ctx.bezierCurveTo(30, 65, 15, 40, 0, 35);
+    ctx.bezierCurveTo(-15, 40, -30, 65, -55, 60);
+    ctx.bezierCurveTo(-75, 55, -95, 15, -90, -15);
     ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Specular glare ellipse at top
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.ellipse(0, -38, 50, 10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Cursor reactive RGB aura
-    const cg = ctx.createRadialGradient(mx,my,0,mx,my,140);
-    cg.addColorStop(0, rgbA(px*200 + py*100, 0.09));
-    cg.addColorStop(1,'transparent');
-    ctx.fillStyle = cg;
-    ctx.fillRect(0,0,W,H);
+    // D-pad on left
+    ctx.fillStyle = '#888';
+    ctx.fillRect(-58, -18, 8, 24);
+    ctx.fillRect(-62, -10, 16, 8);
 
-    requestAnimationFrame(draw);
+    // 4 colored face buttons on right
+    const btnR = 5.5;
+    const buttons = [
+      { x: 50, y: -22, c: '#e53935' },  // top (red)
+      { x: 50, y: -6, c: '#43a047' },   // bottom (green)
+      { x: 42, y: -14, c: '#1e88e5' },  // left (blue)
+      { x: 58, y: -14, c: '#fdd835' },  // right (yellow)
+    ];
+    buttons.forEach(b => {
+      ctx.fillStyle = b.c;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, btnR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Analog stick circles
+    ctx.strokeStyle = '#999';
+    ctx.lineWidth = 2;
+    ctx.fillStyle = '#b0b0b0';
+    // Left stick
+    ctx.beginPath();
+    ctx.arc(-35, 18, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Right stick
+    ctx.beginPath();
+    ctx.arc(30, 22, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
   }
 
-  draw();
+  // ── Animation loop ──
+  function animate() {
+    t += 0.012;
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Background
+    drawBackground();
+
+    // 2. Stars
+    drawStars();
+
+    // 3. Rods — update & draw
+    rods.forEach(rod => {
+      rod.angle += rod.vAngle;
+      rod.x += rod.vx;
+      rod.y += rod.vy + Math.sin(t + rod.phase) * 0.3;
+      if (rod.x < -80) rod.x = W + 80;
+      if (rod.x > W + 80) rod.x = -80;
+      if (rod.y < -80) rod.y = H + 80;
+      if (rod.y > H + 80) rod.y = -80;
+      drawRod(rod);
+    });
+
+    // 4. Spheres — update & draw
+    spheres.forEach(sph => {
+      sph.x += sph.vx;
+      sph.y += sph.vy + Math.sin(t + sph.phase) * 0.25;
+      if (sph.x - sph.r < 0) { sph.x = sph.r; sph.vx *= -1; }
+      if (sph.x + sph.r > W) { sph.x = W - sph.r; sph.vx *= -1; }
+      if (sph.y - sph.r < 0) { sph.y = sph.r; sph.vy *= -1; }
+      if (sph.y + sph.r > H) { sph.y = H - sph.r; sph.vy *= -1; }
+      drawSphere(sph);
+    });
+
+    // 5. Controller (always on top)
+    drawController();
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
 })();
 </script>
 </body>
