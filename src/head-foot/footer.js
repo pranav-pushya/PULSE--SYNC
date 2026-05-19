@@ -99,25 +99,22 @@ export function createFooter() {
   `;
 document.body.insertAdjacentHTML('beforeend', footerHTML);
 
-  // ─── Feedback button BOM logic ───
   document.addEventListener('click', function handleFeedback(e) {
     const btn = e.target.closest('#footer-feedback-btn');
     if (!btn) return;
 
     const formW = 480;
     const formH = 620;
-    const screenW    = window.screen.width;
-    const screenH    = window.screen.height;
-    const screenLeft = window.screen.availLeft !== undefined ? window.screen.availLeft : 0;
-    const screenTop  = window.screen.availTop  !== undefined ? window.screen.availTop  : 0;
-    const left = screenLeft + Math.round((screenW - formW) / 2);
-    const top  = screenTop  + Math.round((screenH - formH) / 2);
+    const screenW = window.screen.width;
+    const screenH = window.screen.height;
+    const left = Math.round((screenW - formW) / 2);
+    const top = Math.round((screenH - formH) / 2);
 
     const features = [
-      'width='  + formW,
+      'width=' + formW,
       'height=' + formH,
-      'left='   + left,
-      'top='    + top,
+      'left=' + left,
+      'top=' + top,
       'resizable=yes',
       'scrollbars=no',
       'toolbar=no',
@@ -126,18 +123,17 @@ document.body.insertAdjacentHTML('beforeend', footerHTML);
       'status=no',
     ].join(',');
 
-    const popup = window.open('./feedback.html', 'PulseFeedback', features);
+    const popup = window.open(
+      '/feedback.html',
+      'PulseFeedback',
+      features
+    );
 
-    // Fallback if popup blocked
-    if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-      window.location.href = '/feedback.html';
+    // If popup blocked — silently open in new tab
+    // No alert shown to user
+    if (!popup || popup.closed ||
+        typeof popup.closed === 'undefined') {
+      window.open('/feedback.html', '_blank');
     }
-
-    // Alert if popup still null
-    if (!popup) {
-      alert('Please allow popups for this site, then click Feedback again.');
-    }
-
-    if (popup) popup.focus();
   });
 }
