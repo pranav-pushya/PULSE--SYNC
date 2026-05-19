@@ -126,7 +126,18 @@ document.body.insertAdjacentHTML('beforeend', footerHTML);
       'status=no',
     ].join(',');
 
-    const popup = window.open('/feedback.html', 'PulseFeedback', features);
+    const popup = window.open('./feedback.html', 'PulseFeedback', features);
+
+    // Fallback if popup blocked
+    if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+      window.location.href = '/feedback.html';
+    }
+
+    // Alert if popup still null
+    if (!popup) {
+      alert('Please allow popups for this site, then click Feedback again.');
+    }
+
     if (popup) popup.focus();
   });
 }
