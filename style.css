@@ -5400,12 +5400,7 @@ body {
 
 /* ── WEATHER MODAL ── */
 #weather-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 999999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  /* Removed inset and flex so it can be freely dragged and doesn't trap boundaries */
 }
 
 #weather-modal.hidden { display: none !important; }

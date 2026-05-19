@@ -133,43 +133,54 @@
     </div>
   </section>
 
-  <!-- SCROLL 1 — NEWS & CHATBOT -->
-  <section class="news-chat-section" id="news-chat" aria-label="News and Chat">
+  <!-- SCROLL 1 — TECH NEWS -->
+  <section class="news-chat-section" id="tech-news" aria-label="Tech News" style="padding-bottom: 2rem;">
     <div class="section-header reveal">
       <span class="section-tag">LIVE FEED</span>
-      <h2 class="section-title">News & PULSE AI</h2>
-      <p class="section-desc">Stay updated with tech headlines — ask PULSE AI anything, anytime</p>
+      <h2 class="section-title">Live Tech News</h2>
+      <p class="section-desc">Stay updated with the latest headlines</p>
     </div>
-    <div class="news-chat-grid">
-      <!-- Left: Tech News -->
-      <div class="news-panel reveal delay-1" id="news-panel">
-        <div class="panel-header">
-          <span class="panel-icon">📡</span>
-          <h3 class="panel-title">TECH NEWS</h3>
-        </div>
-        <div id="home-news-list">
-          <div class="news-card"><div class="loading-skeleton loading-block"></div></div>
-          <div class="news-card"><div class="loading-skeleton loading-block"></div></div>
-          <div class="news-card"><div class="loading-skeleton loading-block"></div></div>
+    
+    <div class="news-filter-bar reveal delay-1" id="news-filter-bar" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom: 2rem; max-width: 900px; margin-left: auto; margin-right: auto;">
+      <button class="news-filter-btn active" data-topic="all" style="background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-muted); padding:8px 16px; border-radius:20px; cursor:pointer; font-family:inherit; font-size:0.85rem; transition:all 0.2s ease;">All</button>
+      <button class="news-filter-btn" data-topic="ai" style="background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-muted); padding:8px 16px; border-radius:20px; cursor:pointer; font-family:inherit; font-size:0.85rem; transition:all 0.2s ease;">AI</button>
+      <button class="news-filter-btn" data-topic="web dev" style="background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-muted); padding:8px 16px; border-radius:20px; cursor:pointer; font-family:inherit; font-size:0.85rem; transition:all 0.2s ease;">Web Dev</button>
+      <button class="news-filter-btn" data-topic="cybersecurity" style="background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-muted); padding:8px 16px; border-radius:20px; cursor:pointer; font-family:inherit; font-size:0.85rem; transition:all 0.2s ease;">Cybersecurity</button>
+      <button class="news-filter-btn" data-topic="open source" style="background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-muted); padding:8px 16px; border-radius:20px; cursor:pointer; font-family:inherit; font-size:0.85rem; transition:all 0.2s ease;">Open Source</button>
+      <button class="news-filter-btn" data-topic="startups" style="background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-muted); padding:8px 16px; border-radius:20px; cursor:pointer; font-family:inherit; font-size:0.85rem; transition:all 0.2s ease;">Startups</button>
+    </div>
+
+    <div class="news-panel reveal delay-2" id="news-panel" style="max-width: 900px; margin: 0 auto; width: 100%;">
+      <div id="home-news-list">
+        <div class="news-card"><div class="loading-skeleton loading-block"></div></div>
+        <div class="news-card"><div class="loading-skeleton loading-block"></div></div>
+        <div class="news-card"><div class="loading-skeleton loading-block"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCROLL 1.5 — CHATBOT -->
+  <section class="news-chat-section" id="pulse-ai" aria-label="AI Assistant" style="padding-top: 2rem;">
+    <div class="section-header reveal">
+      <span class="section-tag">PULSE AI</span>
+      <h2 class="section-title">AI Assistant</h2>
+      <p class="section-desc">Ask PULSE AI anything, anytime</p>
+    </div>
+    <div class="chatbot-panel reveal delay-1" id="chatbot-panel" aria-label="AI Assistant" style="max-width: 900px; margin: 0 auto; width: 100%; height: 600px;">
+      <div class="panel-header">
+        <span class="panel-icon">🤖</span>
+        <h3 class="panel-title">PULSE AI</h3>
+        <span class="chatbot-status" id="chatbot-status">● Online</span>
+      </div>
+      <div class="chatbot-messages" id="chatbot-messages" role="log" aria-live="polite">
+        <div class="chat-msg bot">
+          <span class="chat-avatar">⚡</span>
+          <p>Hey! I'm PULSE AI 🤖 Ask me anything — tech, news, career, studies, or just chat. I'm here between your lectures!</p>
         </div>
       </div>
-      <!-- Right: GROQ Chatbot -->
-      <div class="chatbot-panel reveal delay-2" id="chatbot-panel" aria-label="AI Assistant">
-        <div class="panel-header">
-          <span class="panel-icon">🤖</span>
-          <h3 class="panel-title">PULSE AI</h3>
-          <span class="chatbot-status" id="chatbot-status">● Online</span>
-        </div>
-        <div class="chatbot-messages" id="chatbot-messages" role="log" aria-live="polite">
-          <div class="chat-msg bot">
-            <span class="chat-avatar">⚡</span>
-            <p>Hey! I'm PULSE AI 🤖 Ask me anything — tech, news, career, studies, or just chat. I'm here between your lectures!</p>
-          </div>
-        </div>
-        <div class="chatbot-input-row">
-          <input type="text" id="chatbot-input" class="chatbot-input" placeholder="Ask anything..." aria-label="Chat input" maxlength="500" />
-          <button id="chatbot-send" class="chatbot-send-btn" aria-label="Send message">→</button>
-        </div>
+      <div class="chatbot-input-row">
+        <input type="text" id="chatbot-input" class="chatbot-input" placeholder="Ask anything..." aria-label="Chat input" maxlength="500" />
+        <button id="chatbot-send" class="chatbot-send-btn" aria-label="Send message">→</button>
       </div>
     </div>
   </section>

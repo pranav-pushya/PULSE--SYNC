@@ -62,13 +62,63 @@ function sleep(ms) {
 // Fetches and renders latest tech headlines
 // Falls back to hardcoded articles if API fails
 // ═══════════════════════════════════════
+let loadedArticles = [];
+
 async function loadHomeNews() {
   const container = document.getElementById('home-news-list');
   if (!container) return;
 
-  const articles = await getTechNews();
-  container.innerHTML = articles
-    .slice(0, 5)
+  // Keep existing fetch logic exactly the same
+  loadedArticles = await getTechNews();
+  renderNews('all');
+
+  // Add listeners to filter buttons
+  const filterBtns = document.querySelectorAll('.news-filter-btn');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      // Update active state
+      filterBtns.forEach(b => {
+        b.classList.remove('active');
+        b.style.background = 'var(--bg-secondary)';
+        b.style.color = 'var(--text-muted)';
+        b.style.borderColor = 'var(--border-color)';
+      });
+      e.target.classList.add('active');
+      e.target.style.background = 'rgba(160, 144, 245, 0.2)';
+      e.target.style.color = '#fff';
+      e.target.style.borderColor = 'rgba(160, 144, 245, 0.5)';
+      
+      // Filter by topic
+      renderNews(e.target.dataset.topic);
+    });
+  });
+}
+
+function renderNews(topic) {
+  const container = document.getElementById('home-news-list');
+  if (!container) return;
+
+  // This demonstrates filter() higher-order function directly on the news feature
+  let filtered = loadedArticles;
+  
+  if (topic !== 'all') {
+    const keyword = topic.toLowerCase();
+    filtered = loadedArticles.filter(a => {
+      const titleMatch = a.title && a.title.toLowerCase().includes(keyword);
+      const descMatch = a.description && a.description.toLowerCase().includes(keyword);
+      return titleMatch || descMatch;
+    });
+  }
+
+  // Keep the original slice behavior
+  const toDisplay = filtered.slice(0, 5);
+
+  if (toDisplay.length === 0) {
+    container.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:2rem;">No articles found for this topic</p>`;
+    return;
+  }
+
+  container.innerHTML = toDisplay
     .map((a) => `
       <div class="news-card">
         <div class="news-source">${a.source.name}</div>
@@ -461,8 +511,10 @@ function initWeatherModal() {
   }
 
   document.addEventListener('touchmove', (e) => {
+    if (!isDragging) return;
     const t = e.touches[0];
     doDrag(t.clientX, t.clientY);
+    e.preventDefault();
   }, { passive: false });
 
   document.addEventListener('touchend', stopDrag);
