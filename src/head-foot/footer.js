@@ -135,7 +135,7 @@ document.body.insertAdjacentHTML('beforeend', footerHTML);
 
     // Alert if popup still null
     if (!popup) {
-      alert('Please allow popups for this site, then click Feedback again.');
+      console.log('Please allow popups for this site, then click Feedback again.');
     }
 
     if (popup) popup.focus();
