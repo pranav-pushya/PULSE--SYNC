@@ -68,8 +68,23 @@ async function loadMarkets() {
   if (!grid) return;
 
   try {
-    const coins = await getCryptoPrices();
+    let coins = await getCryptoPrices();
     if (!coins || coins.length === 0) throw new Error('No data');
+
+    // ─── Generate fake sparkline data if API returns none ───
+    coins = coins.map(coin => {
+      if (!coin.sparkline_in_7d?.price?.length) {
+        const base = coin.current_price;
+        const points = Array.from({length: 24}, (_, i) => {
+          const noise = (Math.random() - 0.5) * 0.04;
+          const trend = (coin.price_change_percentage_24h || 0)
+                        / 100 * (i / 23);
+          return base * (1 - trend + noise);
+        });
+        coin.sparkline_in_7d = { price: points };
+      }
+      return coin;
+    });
 
     // ─── Calculate market mood from avg 24h change ───
     const avgChange = coins.reduce((sum, c) =>
@@ -94,6 +109,9 @@ async function loadMarkets() {
             </span>
           </div>
           <div class="crypto-price">${formatPrice(coin.current_price)}</div>
+          <div class="crypto-sparkline">
+            ${renderSparkline(coin.sparkline_in_7d?.price)}
+          </div>
           <div class="crypto-meta">
             <span>MCap: $${formatLarge(coin.market_cap)}</span>
           </div>

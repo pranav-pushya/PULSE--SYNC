@@ -11,7 +11,7 @@
 </head>
 <body class="games-page">
 
-  <canvas id="gamesBgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;"></canvas>
+  <canvas id="games-bg-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;"></canvas>
 
   <!-- Hero -->
   <section class="page-hero games-hero">
@@ -238,273 +238,210 @@
 
 <script>
 (function(){
-  const cv = document.getElementById('gamesBgCanvas');
-  if (!cv) return;
+  const cv = document.getElementById('games-bg-canvas');
   const ctx = cv.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  let W, H;
-  let t = 0;
+  let W, H, T = 0, mx = 0, my = 0;
 
-  // ── Stars ──
-  let stars = [];
-  function makeStars() {
-    stars = [];
-    const count = Math.floor(W * H / 3200);
-    for (let i = 0; i < count; i++) {
-      stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.3, a: Math.random() * 0.5 + 0.2 });
-    }
-  }
-
-  // ── Spheres (14) ──
-  let spheres = [];
-  function makeSpheres() {
-    spheres = [];
-    for (let i = 0; i < 14; i++) {
-      const r = Math.random() * 42 + 18;
-      spheres.push({
-        x: Math.random() * W, y: Math.random() * H, r: r,
-        vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.4,
-        phase: Math.random() * Math.PI * 2
-      });
-    }
-  }
-
-  // ── Gold Rods (7) ──
-  let rods = [];
-  function makeRods() {
-    rods = [];
-    for (let i = 0; i < 7; i++) {
-      const len = Math.random() * 70 + 55;
-      rods.push({
-        x: Math.random() * W, y: Math.random() * H, len: len,
-        angle: Math.random() * Math.PI * 2,
-        vAngle: (Math.random() - 0.5) * 0.016,
-        vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.35,
-        phase: Math.random() * Math.PI * 2
-      });
-    }
-  }
-
-  function resize() {
-    W = window.innerWidth;
-    H = window.innerHeight;
-    cv.width = W * dpr;
-    cv.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    makeStars();
-    makeSpheres();
-    makeRods();
+  function resize(){
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
   resize();
 
-  // ── Draw helpers ──
-  function drawBackground() {
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#0a1628');
-    bg.addColorStop(1, '#08121e');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+  // ── Floating joystick silhouettes ──
+  const joysticks = [];
+  const COUNT = 8;
+  for(let i = 0; i < COUNT; i++){
+    joysticks.push({
+      x: Math.random() * 0.9 + 0.05,
+      y: Math.random() * 0.9 + 0.05,
+      size: 80 + Math.random() * 80,
+      angle: (Math.random() - 0.5) * 0.8,
+      vx: (Math.random() - 0.5) * 0.0003,
+      vy: (Math.random() - 0.5) * 0.0003,
+      va: (Math.random() - 0.5) * 0.0008,
+      alpha: 0.12 + Math.random() * 0.18,
+      phase: Math.random() * Math.PI * 2,
+      floatAmp: 8 + Math.random() * 12,
+      floatSpeed: 0.006 + Math.random() * 0.006,
+    });
   }
 
-  function drawStars() {
-    stars.forEach(s => {
-      ctx.globalAlpha = s.a;
-      ctx.fillStyle = '#fff';
+  function drawJoystick(ctx, x, y, size, angle, alpha){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#0d2744';
+
+    const s = size;
+
+    // ── Main body ──
+    ctx.beginPath();
+    ctx.ellipse(0, s * 0.08, s * 0.52, s * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ── Left grip ──
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.38, s * 0.3, s * 0.18, s * 0.28, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ── Right grip ──
+    ctx.beginPath();
+    ctx.ellipse(s * 0.38, s * 0.3, s * 0.18, s * 0.28, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ── D-pad (left) ──
+    const dpx = -s * 0.22, dpy = s * 0.04;
+    const dpw = s * 0.06, dph = s * 0.18;
+    ctx.fillStyle = '#0a1e38';
+    ctx.fillRect(dpx - dpw/2, dpy - dph/2, dpw, dph);
+    ctx.fillRect(dpx - dph/2, dpy - dpw/2, dph, dpw);
+
+    // ── Buttons (right) ──
+    const bx = s * 0.22, by = s * 0.04;
+    const br = s * 0.05;
+    [[0, -s*0.1],[s*0.1, 0],[0, s*0.1],[-s*0.1, 0]].forEach(([ox, oy]) => {
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.arc(bx + ox, by + oy, br, 0, Math.PI * 2);
+      ctx.fillStyle = '#0a1e38';
       ctx.fill();
     });
-    ctx.globalAlpha = 1;
-  }
 
-  function drawRod(rod) {
-    ctx.save();
-    ctx.translate(rod.x, rod.y);
-    ctx.rotate(rod.angle);
-    const half = rod.len / 2;
-    const thick = 5;
+    // ── Analog sticks ──
+    [[-s*0.12, s*0.2],[s*0.12, s*0.2]].forEach(([sx, sy]) => {
+      ctx.beginPath();
+      ctx.arc(sx, sy, s * 0.1, 0, Math.PI * 2);
+      ctx.fillStyle = '#0a1e38';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sx, sy, s * 0.07, 0, Math.PI * 2);
+      ctx.fillStyle = '#0d2744';
+      ctx.fill();
+    });
 
-    // Shadow
-    ctx.strokeStyle = '#3a2000';
-    ctx.lineWidth = 14;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-half, 2);
-    ctx.lineTo(half, 2);
-    ctx.stroke();
-
-    // Gold body gradient
-    const grd = ctx.createLinearGradient(-half, 0, half, 0);
-    grd.addColorStop(0, '#7a4a10');
-    grd.addColorStop(0.3, '#f0c060');
-    grd.addColorStop(0.5, '#ffe090');
-    grd.addColorStop(0.7, '#f0c060');
-    grd.addColorStop(1, '#7a4a10');
-    ctx.strokeStyle = grd;
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-half, 0);
-    ctx.lineTo(half, 0);
-    ctx.stroke();
-
-    // Specular highlight line on top
-    ctx.strokeStyle = 'rgba(255,240,180,0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-half + 6, -thick + 1.5);
-    ctx.lineTo(half - 6, -thick + 1.5);
-    ctx.stroke();
+    // ── Center buttons ──
+    [[-s*0.05, 0],[s*0.05, 0]].forEach(([sx, sy]) => {
+      ctx.beginPath();
+      ctx.arc(sx, sy, s * 0.04, 0, Math.PI * 2);
+      ctx.fillStyle = '#0a1e38';
+      ctx.fill();
+    });
 
     ctx.restore();
   }
 
-  function drawSphere(sph) {
-    ctx.save();
-    // Main radial gradient
-    const g = ctx.createRadialGradient(
-      sph.x - sph.r * 0.35, sph.y - sph.r * 0.35, sph.r * 0.08,
-      sph.x, sph.y, sph.r
-    );
-    g.addColorStop(0, '#1e3d6e');
-    g.addColorStop(0.5, '#0d1b2e');
-    g.addColorStop(1, '#0a1520');
-    ctx.fillStyle = g;
+  // ── Cyan paint splash blobs ──
+  function drawSplash(ctx, W, H, T){
+    // Large left splash
+    const g1 = ctx.createRadialGradient(W*0.18, H*0.42, 0, W*0.18, H*0.42, W*0.32);
+    g1.addColorStop(0, 'rgba(0,180,220,0.55)');
+    g1.addColorStop(0.4, 'rgba(0,140,200,0.3)');
+    g1.addColorStop(1, 'transparent');
+    ctx.fillStyle = g1;
     ctx.beginPath();
-    ctx.arc(sph.x, sph.y, sph.r, 0, Math.PI * 2);
+    ctx.ellipse(W*0.18 + Math.sin(T*0.004)*8, H*0.42 + Math.cos(T*0.003)*6, W*0.28, H*0.38, -0.2, 0, Math.PI*2);
     ctx.fill();
 
-    // Specular highlight
+    // Splash spatter top-left
+    const g2 = ctx.createRadialGradient(W*0.08, H*0.18, 0, W*0.08, H*0.18, W*0.12);
+    g2.addColorStop(0, 'rgba(0,200,240,0.45)');
+    g2.addColorStop(1, 'transparent');
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.ellipse(W*0.08 + Math.sin(T*0.005)*5, H*0.18 + Math.cos(T*0.004)*4, W*0.1, H*0.12, 0.3, 0, Math.PI*2);
+    ctx.fill();
+
+    // Paint streak
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    const g3 = ctx.createLinearGradient(W*0.05, H*0.25, W*0.45, H*0.65);
+    g3.addColorStop(0, 'rgba(0,200,240,0.6)');
+    g3.addColorStop(0.5, 'rgba(0,160,210,0.25)');
+    g3.addColorStop(1, 'transparent');
+    ctx.strokeStyle = g3;
+    ctx.lineWidth = W * 0.06 + Math.sin(T*0.003)*4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(W*0.02, H*0.15);
+    ctx.bezierCurveTo(W*0.2, H*0.25, W*0.15, H*0.55, W*0.42, H*0.72);
+    ctx.stroke();
+    ctx.restore();
+
+    // Halftone dot pattern (right side)
+    ctx.save();
     ctx.globalAlpha = 0.12;
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(sph.x - sph.r * 0.3, sph.y - sph.r * 0.3, sph.r * 0.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#1a6080';
+    const dotSpacing = 18;
+    const startX = W * 0.55;
+    for(let dx = startX; dx < W; dx += dotSpacing){
+      for(let dy = 0; dy < H; dy += dotSpacing){
+        const distFromCenter = Math.hypot(dx - W*0.75, dy - H*0.5);
+        const r = Math.max(1, 4 - distFromCenter / (W*0.15));
+        if(r > 0.5){
+          ctx.beginPath();
+          ctx.arc(dx, dy, r, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+    }
     ctx.restore();
   }
 
-  function drawController() {
-    const cx = W / 2;
-    const cy = H / 2 + Math.sin(t * 0.6) * 8;
-    const sc = Math.min(W, H) * 0.0018;
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(sc, sc);
-
-    // Glow behind
-    ctx.shadowColor = 'rgba(255,255,255,0.35)';
-    ctx.shadowBlur = 30;
-
-    // Body shape — bezier controller silhouette
-    const bodyGrad = ctx.createRadialGradient(0, -10, 10, 0, 0, 120);
-    bodyGrad.addColorStop(0, '#f0f0f0');
-    bodyGrad.addColorStop(1, '#c8c8c8');
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.moveTo(-90, -15);
-    ctx.bezierCurveTo(-100, -40, -80, -55, -55, -50);
-    ctx.bezierCurveTo(-30, -48, -15, -42, 0, -42);
-    ctx.bezierCurveTo(15, -42, 30, -48, 55, -50);
-    ctx.bezierCurveTo(80, -55, 100, -40, 90, -15);
-    ctx.bezierCurveTo(95, 15, 75, 55, 55, 60);
-    ctx.bezierCurveTo(30, 65, 15, 40, 0, 35);
-    ctx.bezierCurveTo(-15, 40, -30, 65, -55, 60);
-    ctx.bezierCurveTo(-75, 55, -95, 15, -90, -15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    // Specular glare ellipse at top
-    ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.ellipse(0, -38, 50, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // D-pad on left
-    ctx.fillStyle = '#888';
-    ctx.fillRect(-58, -18, 8, 24);
-    ctx.fillRect(-62, -10, 16, 8);
-
-    // 4 colored face buttons on right
-    const btnR = 5.5;
-    const buttons = [
-      { x: 50, y: -22, c: '#e53935' },  // top (red)
-      { x: 50, y: -6, c: '#43a047' },   // bottom (green)
-      { x: 42, y: -14, c: '#1e88e5' },  // left (blue)
-      { x: 58, y: -14, c: '#fdd835' },  // right (yellow)
-    ];
-    buttons.forEach(b => {
-      ctx.fillStyle = b.c;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, btnR, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Analog stick circles
-    ctx.strokeStyle = '#999';
-    ctx.lineWidth = 2;
-    ctx.fillStyle = '#b0b0b0';
-    // Left stick
-    ctx.beginPath();
-    ctx.arc(-35, 18, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Right stick
-    ctx.beginPath();
-    ctx.arc(30, 22, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  // ── Animation loop ──
-  function animate() {
-    t += 0.012;
+  function draw(){
+    T++;
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Background
-    drawBackground();
+    // ── Background gradient ──
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0d1f3c');
+    bg.addColorStop(0.5, '#0a1628');
+    bg.addColorStop(1, '#071020');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
 
-    // 2. Stars
-    drawStars();
+    // ── Paint splashes ──
+    drawSplash(ctx, W, H, T);
 
-    // 3. Rods — update & draw
-    rods.forEach(rod => {
-      rod.angle += rod.vAngle;
-      rod.x += rod.vx;
-      rod.y += rod.vy + Math.sin(t + rod.phase) * 0.3;
-      if (rod.x < -80) rod.x = W + 80;
-      if (rod.x > W + 80) rod.x = -80;
-      if (rod.y < -80) rod.y = H + 80;
-      if (rod.y > H + 80) rod.y = -80;
-      drawRod(rod);
+    // ── Floating joysticks ──
+    joysticks.forEach((j, i) => {
+      // Gentle floating movement
+      j.x += j.vx;
+      j.y += j.vy;
+      j.angle += j.va;
+
+      // Bounce off edges
+      if(j.x < 0.05 || j.x > 0.95) j.vx *= -1;
+      if(j.y < 0.05 || j.y > 0.95) j.vy *= -1;
+
+      // Float bob
+      const bobY = Math.sin(T * j.floatSpeed + j.phase) * j.floatAmp;
+      const bobX = Math.cos(T * j.floatSpeed * 0.7 + j.phase) * j.floatAmp * 0.5;
+
+      // Subtle cursor interaction
+      const jx = j.x * W + bobX;
+      const jy = j.y * H + bobY;
+      const dist = Math.hypot(jx - mx, jy - my);
+      const pushStrength = Math.max(0, 1 - dist / 200) * 0.4;
+      const pushX = (jx - mx) * pushStrength * 0.02;
+      const pushY = (jy - my) * pushStrength * 0.02;
+
+      drawJoystick(
+        ctx,
+        jx + pushX,
+        jy + pushY,
+        j.size,
+        j.angle + Math.sin(T * j.floatSpeed * 0.5 + j.phase) * 0.08,
+        j.alpha + Math.sin(T * 0.02 + i) * 0.03
+      );
     });
 
-    // 4. Spheres — update & draw
-    spheres.forEach(sph => {
-      sph.x += sph.vx;
-      sph.y += sph.vy + Math.sin(t + sph.phase) * 0.25;
-      if (sph.x - sph.r < 0) { sph.x = sph.r; sph.vx *= -1; }
-      if (sph.x + sph.r > W) { sph.x = W - sph.r; sph.vx *= -1; }
-      if (sph.y - sph.r < 0) { sph.y = sph.r; sph.vy *= -1; }
-      if (sph.y + sph.r > H) { sph.y = H - sph.r; sph.vy *= -1; }
-      drawSphere(sph);
-    });
-
-    // 5. Controller (always on top)
-    drawController();
-
-    requestAnimationFrame(animate);
+    requestAnimationFrame(draw);
   }
 
-  animate();
+  draw();
 })();
 </script>
 </body>

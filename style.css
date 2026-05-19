@@ -3629,8 +3629,16 @@ img {
 }
 
 .crypto-sparkline {
+  margin-top: 8px;
   margin-bottom: 0.5rem;
+  height: 40px;
+  width: 100%;
   overflow: hidden;
+}
+
+.crypto-sparkline svg {
+  width: 100%;
+  height: 40px;
 }
 
 .crypto-meta {
@@ -5232,7 +5240,7 @@ body.discover-page { background: #050a1f; }
 body.discover-page .aurora { display: none !important; }
 body.discover-page > *:not(#discover-bg-canvas) { position: relative; z-index: 1; }
 
-body.games-page { background: #0a0a0a !important; }
+body.games-page { background: #0a1628 !important; }
 body.games-page .aurora { display: none !important; }
 body.games-page > *:not(#games-bg-canvas):not(.pulse-navbar) { position: relative; z-index: 1; }
 
