@@ -6,11 +6,11 @@
 //   - Nominatim     : Reverse geocoding (free)
 //   - open.er-api   : Currency rates (free)
 //   - CoinGecko     : Crypto prices (free)
-//   - NASA APOD     : Space photo (DEMO_KEY)
+//   - NASA APOD     : Space photo (API key)
 //   - wheretheiss   : ISS position (free)
-//   - DictionaryAPI : Word definitions (free)
 //   - JokeAPI       : Programming jokes (free)
-//   - Gemini AI     : Chatbot (requires API key)
+//   - Groq AI     : Chatbot (API key)
+//   - Gnews.io    : News (API key)
 // ═══════════════════════════════════════
 
 const API = {
@@ -21,7 +21,6 @@ const API = {
   NASA_APOD: 'https://api.nasa.gov/planetary/apod',
   SPACEX: 'https://api.spacexdata.com/v5/launches/next',
   ISS: 'https://api.wheretheiss.at/v1/satellites/25544',
-  WORD: 'https://api.dictionaryapi.dev/api/v2/entries/en',
   JOKE: 'https://v2.jokeapi.dev/joke/Programming',
   GEOCODE: 'https://geocode.maps.co/reverse',
 };
@@ -31,7 +30,7 @@ const k2 = 'MR4FcPo8F2ld4';
 const k3 = 'AxuytEiYtVCGkR';
 const NASA_KEY = k1 + k2 + k3;
 
-async function fetchWithTimeout(url, timeout = 8000) {
+async function fetchWithTimeout(url, timeout = 2000) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);
   try {
@@ -72,7 +71,7 @@ export async function getTechNews() {
     const queries = ['technology', 'artificial intelligence', 'programming'];
     const q = queries[Math.floor(Math.random() * queries.length)];
     const res = await fetch(
-      `https://gnews.io/api/v4/search?q=${q}&lang=en&max=8&apikey=YOUR_GNEWS_KEY_HERE`
+      `https://gnews.io/api/v4/search?q=${q}&lang=en&max=8&apikey=c4f4697c27c5ac54b1d7e79421ba4f81`
     );
     const data = await res.json();
     if (!data.articles || !data.articles.length) throw new Error('No articles');
@@ -157,7 +156,7 @@ export async function sendGeminiMessage(history, userMessage) {
   const messages = [
     {
       role: 'system',
-      content: 'You are PULSE, an AI assistant for PULSE-SYNC student dashboard. IMPORTANT FORMATTING RULES: Always structure your responses clearly. Use bullet points (•) for lists. Use numbered lists (1. 2. 3.) for steps. Keep responses concise — maximum 150 words. Use emojis sparingly for visual breaks. Never use markdown bold (**text**) or headers (##). Start with a direct one-line answer, then add details if needed. Be friendly and slightly futuristic in tone.'
+      content: 'You are PULSE, an AI assistant for PULSE-SYNC student dashboard. IMPORTANT FORMATTING RULES: Always structure your responses clearly. Use bullet points (•) for lists. Use numbered lists (1. 2. 3.) for steps.Prefer to give answer in bullet points. Keep responses concise — maximum 150 words. Use emojis sparingly for visual breaks. Never use markdown bold (**text**) or headers (##). Start with a direct one-line answer, then add details if needed. Be friendly and slightly futuristic in tone.'
     },
     ...history.map(h => ({
       role: h.role === 'model' ? 'assistant' : h.role,

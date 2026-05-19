@@ -156,7 +156,7 @@ async function loadAPOD() {
     contentEl.innerHTML = `
       <h2 class="apod-full-title">${data.title}</h2>
       ${data.copyright ? `<span class="apod-full-credit">📸 © ${data.copyright.trim()}</span>` : '<span class="apod-full-credit">📸 NASA / Public Domain</span>'}
-      <p class="apod-full-explanation">${data.explanation}</p>
+      <p class="apod-full-explanation">${data.explanation.slice(0, 300)}${data.explanation.length > 300 ? '...' : ''}</p>
     `;
 
   } catch (err) {
