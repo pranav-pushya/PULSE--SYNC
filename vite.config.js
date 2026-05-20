@@ -12,7 +12,6 @@ export default defineConfig({
         discover: resolve(__dirname, 'discover.html'),
         games: resolve(__dirname, 'games.html'),
         feedback: resolve(__dirname, 'feedback.html'),
-        login: resolve(__dirname, 'login.html'),
       },
     },
   },
