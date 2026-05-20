@@ -134,6 +134,20 @@
           <div class="game-stat-pill"><span>Time</span><span id="typing-time">60s</span></div>
         </div>
       </div>
+      <div class="game-level-selector" id="typing-level-selector">
+        <button class="cb-level-btn active" data-level="easy">
+          <span class="cb-level-name">🟢 Easy</span>
+          <span class="cb-level-detail">Short snippets · 60s</span>
+        </button>
+        <button class="cb-level-btn" data-level="medium">
+          <span class="cb-level-name">🟡 Medium</span>
+          <span class="cb-level-detail">Medium snippets · 45s</span>
+        </button>
+        <button class="cb-level-btn" data-level="hard">
+          <span class="cb-level-name">🔴 Hard</span>
+          <span class="cb-level-detail">Long snippets · 30s</span>
+        </button>
+      </div>
       <div class="typing-game-area">
         <div class="typing-text-display" id="typing-display"></div>
         <textarea class="typing-input" id="typing-input" placeholder="Click here and start typing..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
@@ -155,6 +169,20 @@
           <div class="game-stat-pill"><span>Question</span><span id="quiz-progress">1/10</span></div>
           <div class="game-stat-pill"><span>Streak</span><span id="quiz-streak">🔥 0</span></div>
         </div>
+      </div>
+      <div class="game-level-selector" id="quiz-level-selector">
+        <button class="cb-level-btn active" data-level="easy">
+          <span class="cb-level-name">🟢 Easy</span>
+          <span class="cb-level-detail">Basic CS · 5 questions</span>
+        </button>
+        <button class="cb-level-btn" data-level="medium">
+          <span class="cb-level-name">🟡 Medium</span>
+          <span class="cb-level-detail">Intermediate · 10 questions</span>
+        </button>
+        <button class="cb-level-btn" data-level="hard">
+          <span class="cb-level-name">🔴 Hard</span>
+          <span class="cb-level-detail">Advanced · 15 questions</span>
+        </button>
       </div>
       <div class="quiz-area" id="quiz-area">
         <div class="quiz-question-card" id="quiz-question-card">
@@ -185,6 +213,20 @@
           <div class="game-stat-pill"><span>Time</span><span id="wam-time">30s</span></div>
         </div>
       </div>
+      <div class="game-level-selector" id="whack-level-selector">
+        <button class="cb-level-btn active" data-level="easy">
+          <span class="cb-level-name">🟢 Easy</span>
+          <span class="cb-level-detail">Slow bugs · 45s</span>
+        </button>
+        <button class="cb-level-btn" data-level="medium">
+          <span class="cb-level-name">🟡 Medium</span>
+          <span class="cb-level-detail">Normal speed · 30s</span>
+        </button>
+        <button class="cb-level-btn" data-level="hard">
+          <span class="cb-level-name">🔴 Hard</span>
+          <span class="cb-level-detail">Fast bugs · 20s</span>
+        </button>
+      </div>
       <div class="wam-area">
         <div class="wam-grid" id="wam-grid"></div>
         <div class="wam-overlay" id="wam-overlay">
@@ -214,6 +256,20 @@
           <div class="game-stat-pill"><span>Pairs</span><span id="mm-pairs">0/8</span></div>
           <div class="game-stat-pill"><span>Time</span><span id="mm-time">60s</span></div>
         </div>
+      </div>
+      <div class="game-level-selector" id="mm-level-selector">
+        <button class="cb-level-btn" data-level="easy">
+          <span class="cb-level-name">🟢 Easy</span>
+          <span class="cb-level-detail">4 pairs · 90s</span>
+        </button>
+        <button class="cb-level-btn active" data-level="medium">
+          <span class="cb-level-name">🟡 Medium</span>
+          <span class="cb-level-detail">8 pairs · 60s</span>
+        </button>
+        <button class="cb-level-btn" data-level="hard">
+          <span class="cb-level-name">🔴 Hard</span>
+          <span class="cb-level-detail">12 pairs · 40s</span>
+        </button>
       </div>
       <div class="mm-area">
         <div class="mm-grid" id="mm-grid"></div>
@@ -262,7 +318,7 @@
       vx: (Math.random() - 0.5) * 0.0003,
       vy: (Math.random() - 0.5) * 0.0003,
       va: (Math.random() - 0.5) * 0.0008,
-      alpha: 0.12 + Math.random() * 0.18,
+      alpha: 1 + Math.random() * 0.85,
       phase: Math.random() * Math.PI * 2,
       floatAmp: 8 + Math.random() * 12,
       floatSpeed: 0.006 + Math.random() * 0.006,

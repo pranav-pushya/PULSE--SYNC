@@ -229,10 +229,31 @@ const CODE_SNIPPETS = [
 ];
 
 function initTypingGame() {
+  // ── Level config ──
+  const LEVEL_CONFIG = {
+    easy:   { time: 60, snippets: CODE_SNIPPETS.slice(0, 4) },
+    medium: { time: 45, snippets: CODE_SNIPPETS.slice(0, 7) },
+    hard:   { time: 30, snippets: CODE_SNIPPETS },
+  };
+  let currentLevel = 'easy';
+  let totalTime = 60;
+
+  // ── Level selector ──
+  const typingLevelBtns = document.querySelectorAll('#typing-level-selector .cb-level-btn');
+  typingLevelBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      typingLevelBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLevel = btn.dataset.level;
+      totalTime = LEVEL_CONFIG[currentLevel].time;
+      resetTypingGame();
+    });
+  });
+
   let currentSnippet = '';
   let startTime = null;
   let timer = null;
-  let timeLeft = 60;
+  let timeLeft = totalTime;
   let totalChars = 0;
   let correctChars = 0;
   let gameActive = false;
@@ -240,12 +261,13 @@ function initTypingGame() {
   const display = document.getElementById('typing-display');
   const input = document.getElementById('typing-input');
 
-  function loadSnippet() {
-    currentSnippet = CODE_SNIPPETS[Math.floor(Math.random() * CODE_SNIPPETS.length)];
-    startTime = null; timeLeft = 60; totalChars = 0; correctChars = 0; gameActive = true;
+  function resetTypingGame() {
+    const snippets = LEVEL_CONFIG[currentLevel].snippets;
+    currentSnippet = snippets[Math.floor(Math.random() * snippets.length)];
+    startTime = null; timeLeft = totalTime; totalChars = 0; correctChars = 0; gameActive = true;
     document.getElementById('typing-wpm').textContent = '0';
     document.getElementById('typing-acc').textContent = '100%';
-    document.getElementById('typing-time').textContent = '60s';
+    document.getElementById('typing-time').textContent = totalTime + 's';
     if (timer) clearInterval(timer);
     renderTypingDisplay('');
     input.value = ''; input.focus(); input.disabled = false;
@@ -272,7 +294,7 @@ function initTypingGame() {
   }
 
   function showTypingResult() {
-    const elapsed = (60 - timeLeft) || 60;
+    const elapsed = (totalTime - timeLeft) || totalTime;
     const wpm = Math.round((correctChars / 5) / (elapsed / 60));
     const acc = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
     display.innerHTML = `
@@ -308,8 +330,8 @@ function initTypingGame() {
     if (typed === currentSnippet) { clearInterval(timer); gameActive = false; input.disabled = true; setTimeout(showTypingResult, 300); }
   });
 
-  loadSnippet();
-  document.getElementById('typing-restart').addEventListener('click', loadSnippet);
+  resetTypingGame();
+  document.getElementById('typing-restart').addEventListener('click', resetTypingGame);
 }
 
 // ═══════════════════════════════════════
@@ -344,6 +366,28 @@ const QUIZ_QUESTIONS = [
 ];
 
 function initQuizGame() {
+  // ── Level config ──
+  const QUIZ_LEVEL_CONFIG = {
+    easy:   { count: 5 },
+    medium: { count: 10 },
+    hard:   { count: 15 },
+  };
+  let quizLevel = 'easy';
+  let quizCount = 5;
+
+  // ── Level selector ──
+  const quizLevelBtns = document.querySelectorAll('#quiz-level-selector .cb-level-btn');
+  quizLevelBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      quizLevelBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      quizLevel = btn.dataset.level;
+      quizCount = QUIZ_LEVEL_CONFIG[quizLevel].count;
+      shuffleQuestions();
+      renderQuestion();
+    });
+  });
+
   let questions = [];
   let currentQ = 0;
   let score = 0;
@@ -351,7 +395,7 @@ function initQuizGame() {
   let answered = false;
 
   function shuffleQuestions() {
-    questions = [...QUIZ_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 10);
+    questions = [...QUIZ_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, quizCount);
     currentQ = 0; score = 0; streak = 0; answered = false;
   }
 
@@ -360,7 +404,7 @@ function initQuizGame() {
     answered = false;
     document.getElementById('quiz-category').textContent = q.category;
     document.getElementById('quiz-question').textContent = q.q;
-    document.getElementById('quiz-progress').textContent = `${currentQ + 1}/10`;
+    document.getElementById('quiz-progress').textContent = `${currentQ + 1}/${quizCount}`;
     document.getElementById('quiz-score').textContent = score;
     document.getElementById('quiz-streak').textContent = `🔥 ${streak}`;
     const optionsEl = document.getElementById('quiz-options');
@@ -386,7 +430,7 @@ function initQuizGame() {
     if (isCorrect) { score += 10 + (streak * 2); streak++; } else { streak = 0; }
     document.getElementById('quiz-score').textContent = score;
     document.getElementById('quiz-streak').textContent = `🔥 ${streak}`;
-    setTimeout(() => { currentQ++; if (currentQ < 10) renderQuestion(); else showQuizResult(); }, 1200);
+    setTimeout(() => { currentQ++; if (currentQ < quizCount) renderQuestion(); else showQuizResult(); }, 1200);
   }
 
   function showQuizResult() {
@@ -400,7 +444,7 @@ function initQuizGame() {
     else { icon = '💪'; title = 'Keep Going!'; msg = 'Every expert was once a beginner. Try again!'; }
     document.getElementById('quiz-result-icon').textContent = icon;
     document.getElementById('quiz-result-title').textContent = title;
-    document.getElementById('quiz-result-score').textContent = `Score: ${score} / 120`;
+    document.getElementById('quiz-result-score').textContent = `Score: ${score}`;
     document.getElementById('quiz-result-msg').textContent = msg;
   }
 
@@ -411,6 +455,24 @@ function initQuizGame() {
 
 // ═══ WHACK-A-BUG GAME ═══
 (function() {
+  // ── Level config ──
+  const WHACK_LEVELS = {
+    easy:   { time: 45, spawnInterval: 900,  bugChance: 0.6 },
+    medium: { time: 30, spawnInterval: 650,  bugChance: 0.65 },
+    hard:   { time: 20, spawnInterval: 400,  bugChance: 0.7 },
+  };
+  let whackLevel = 'easy';
+
+  // ── Level selector ──
+  const whackLevelBtns = document.querySelectorAll('#whack-level-selector .cb-level-btn');
+  whackLevelBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      whackLevelBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      whackLevel = btn.dataset.level;
+    });
+  });
+
   const BUGS = ['🐛','🦟','💀','☠️','🐞','🔴'];
   const FEATURES = ['✅','⭐','🚀','💡','🟢','🔧'];
   const HOLES = 12;
@@ -473,7 +535,7 @@ function initQuizGame() {
     if (!empty.length) return;
     const hole = empty[Math.floor(Math.random()*empty.length)];
     const idx = hole.dataset.index;
-    const isBug = Math.random() < 0.65;
+    const isBug = Math.random() < WHACK_LEVELS[whackLevel].bugChance;
     const emoji = isBug
       ? BUGS[Math.floor(Math.random()*BUGS.length)]
       : FEATURES[Math.floor(Math.random()*FEATURES.length)];
@@ -491,12 +553,12 @@ function initQuizGame() {
   }
 
   function startGame() {
-    score=0; lives=3; timeLeft=30; gameActive=true; activeHoles={};
-    scoreEl.textContent=0; updateLives(); timeEl.textContent='30s';
+    score=0; lives=3; timeLeft=WHACK_LEVELS[whackLevel].time; gameActive=true; activeHoles={};
+    scoreEl.textContent=0; updateLives(); timeEl.textContent=WHACK_LEVELS[whackLevel].time+'s';
     overlay.style.display='none';
     result.style.display='none';
     grid.querySelectorAll('.wam-hole').forEach(h=>{h.textContent='';h.className='wam-hole';});
-    moleTimer = setInterval(spawnMole, 650);
+    moleTimer = setInterval(spawnMole, WHACK_LEVELS[whackLevel].spawnInterval);
     countdown = setInterval(() => {
       timeLeft--;
       timeEl.textContent = timeLeft+'s';
@@ -521,7 +583,8 @@ function initQuizGame() {
 
 // ═══ MEMORY MATCH GAME ═══
 (function() {
-  const PAIRS = [
+  // ── Level config ──
+  const ALL_PAIRS = [
     {emoji:'🔁', label:'Loop'},
     {emoji:'📦', label:'Array'},
     {emoji:'🌲', label:'Tree'},
@@ -530,7 +593,27 @@ function initQuizGame() {
     {emoji:'🚶', label:'Queue'},
     {emoji:'🗝️', label:'HashMap'},
     {emoji:'🔀', label:'Sort'},
+    {emoji:'🔍', label:'Search'},
+    {emoji:'🧩', label:'Recursion'},
+    {emoji:'⚡', label:'BigO'},
+    {emoji:'🏗️', label:'Graph'},
   ];
+  const MM_LEVELS = {
+    easy:   { pairs: 4,  time: 90 },
+    medium: { pairs: 8,  time: 60 },
+    hard:   { pairs: 12, time: 40 },
+  };
+  let mmLevel = 'medium';
+
+  // ── Level selector ──
+  const mmLevelBtns = document.querySelectorAll('#mm-level-selector .cb-level-btn');
+  mmLevelBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      mmLevelBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mmLevel = btn.dataset.level;
+    });
+  });
 
   let cards=[], flipped=[], matched=0, moves=0, timeLeft=60, timer=null, canFlip=true;
 
@@ -555,8 +638,9 @@ function initQuizGame() {
     flipped = [];
     matched = 0; moves = 0;
     movesEl.textContent = 0;
-    pairsEl.textContent = '0/8';
-    const deck = shuffle([...PAIRS, ...PAIRS]);
+    pairsEl.textContent = '0/' + MM_LEVELS[mmLevel].pairs;
+    const levelPairs = ALL_PAIRS.slice(0, MM_LEVELS[mmLevel].pairs);
+    const deck = shuffle([...levelPairs, ...levelPairs]);
     deck.forEach((item, i) => {
       const card = document.createElement('div');
       card.className = 'mm-card';
@@ -591,8 +675,8 @@ function initQuizGame() {
       a.classList.add('matched');
       b.classList.add('matched');
       matched++;
-      pairsEl.textContent = `${matched}/8`;
-      if (matched === 8) endGame(true);
+      pairsEl.textContent = `${matched}/${MM_LEVELS[mmLevel].pairs}`;
+      if (matched === MM_LEVELS[mmLevel].pairs) endGame(true);
     } else {
       a.classList.remove('flipped');
       b.classList.remove('flipped');
@@ -603,8 +687,8 @@ function initQuizGame() {
 
   function startGame() {
     buildGrid();
-    timeLeft = 60;
-    timeEl.textContent = '60s';
+    timeLeft = MM_LEVELS[mmLevel].time;
+    timeEl.textContent = MM_LEVELS[mmLevel].time + 's';
     overlay.style.display = 'none';
     result.style.display = 'none';
     clearInterval(timer);
@@ -621,7 +705,7 @@ function initQuizGame() {
     document.getElementById('mm-result-title').textContent = won ? 'Memory Master!' : 'Time\'s Up!';
     document.getElementById('mm-result-msg').textContent = won
       ? `Completed in ${moves} moves!`
-      : `You matched ${matched}/8 pairs in ${moves} moves.`;
+      : `You matched ${matched}/${MM_LEVELS[mmLevel].pairs} pairs in ${moves} moves.`;
     result.style.display = 'flex';
   }
 
