@@ -3,12 +3,12 @@ import { getFirestore, collection, addDoc,
          serverTimestamp } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC81BP6zeV1Jfn_g1Bdlv-cDzLhLnQPZvA",
-  authDomain: "pulse-sync-2429.firebaseapp.com",
-  projectId: "pulse-sync-2429",
-  storageBucket: "pulse-sync-2429.firebasestorage.app",
-  messagingSenderId: "44880102013",
-  appId: "1:44880102013:web:2f42a3e5829a4326df2714"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
 const app = initializeApp(firebaseConfig);
