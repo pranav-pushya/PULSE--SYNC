@@ -467,7 +467,7 @@
   });
 
   // ── Form submit ──
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     // Validate all fields on submit
@@ -478,12 +478,37 @@
 
     if (!allValid) return;
 
-    // Show success
+    // Show saving state
+    submitBtn.textContent = 'Saving...';
+    submitBtn.disabled = true;
+
+    // Save to Firestore — Backend Integration
+    let saved = false;
+    if (window.saveFeedback) {
+      const result = await window.saveFeedback({
+        name: fields.name.value,
+        email: fields.email.value,
+        subject: fields.subject.value,
+        message: fields.message.value
+      });
+      saved = result.success;
+    }
+
+    // Show success regardless — never block user
     form.style.display        = 'none';
     successEl.style.display   = 'block';
     fsNote.style.display      = 'none';
 
-    // Auto close after 4 seconds
+    // Update success message based on save status
+    if (saved) {
+      document.querySelector('.success-msg').innerHTML =
+        'Thank you! Your feedback has been saved to our database.<br/>We will review it shortly.';
+    } else {
+      document.querySelector('.success-msg').innerHTML =
+        'Thank you for your feedback!<br/>We will review it shortly.';
+    }
+
+    // BOM: setTimeout — CLO03
     setTimeout(() => window.close(), 4000);
   });
 
@@ -499,6 +524,46 @@
 
   window.addEventListener('resize', checkFullscreen);
   checkFullscreen();
+</script>
+
+<script type="module">
+  import { initializeApp } from
+    'https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js';
+  import { getFirestore, collection, addDoc,
+           serverTimestamp } from
+    'https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js';
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC81BP6zeV1Jfn_g1Bdlv-cDzLhLnQPZvA",
+    authDomain: "pulse-sync-2429.firebaseapp.com",
+    projectId: "pulse-sync-2429",
+    storageBucket: "pulse-sync-2429.firebasestorage.app",
+    messagingSenderId: "44880102013",
+    appId: "1:44880102013:web:2f42a3e5829a4326df2714"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Make saveFeedback available globally
+  window.saveFeedback = async function(data) {
+    try {
+      const docRef = await addDoc(
+        collection(db, 'feedback'),
+        {
+          name: data.name,
+          email: data.email,
+          subject: data.subject,
+          message: data.message,
+          timestamp: serverTimestamp(),
+          source: 'pulse-sync-web'
+        }
+      );
+      return { success: true, id: docRef.id };
+    } catch(err) {
+      return { success: false };
+    }
+  };
 </script>
 </body>
 </html>

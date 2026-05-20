@@ -4990,7 +4990,8 @@ body.science-page .theme-toggle {
 .cb-result-msg { font-size: 0.85rem; color: var(--text-secondary); margin: 0; }
 
 /* ─── Code Breaker Level Selector ─── */
-.cb-level-selector {
+.cb-level-selector,
+.game-level-selector {
   display: flex;
   gap: 10px;
   margin: 14px 0 4px;
