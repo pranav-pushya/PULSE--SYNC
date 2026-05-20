@@ -1,5 +1,6 @@
 // ─── Shared Navigation Bar ───
 
+
 export function createNavbar(activePage = '') {
   const nav = document.createElement('nav');
   nav.className = 'navbar';
@@ -33,6 +34,31 @@ export function createNavbar(activePage = '') {
       <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode">
         <span id="theme-icon">☀️</span>
       </button>
+      ${activePage !== 'login' ? `<button id="nav-auth-btn" onclick="
+        const user = sessionStorage.getItem('pulse_user');
+        if(user) {
+          localStorage.setItem('pulse_explicitly_loggedout', 'true');
+          sessionStorage.removeItem('pulse_user');
+          location.reload();
+        } else {
+          window.location.href='/login.html';
+        }
+      " style="
+        background: rgba(0,240,255,0.1);
+        border: 1px solid rgba(0,240,255,0.3);
+        color: #00f0ff;
+        padding: 6px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        transition: all 0.2s;
+      ">
+        ${sessionStorage.getItem('pulse_user') ?
+          '👤 ' + (JSON.parse(sessionStorage.getItem('pulse_user')).name || 'User').split(' ')[0] + ' · Logout'
+          : '🔐 Login'}
+      </button>` : ''}
     </div>
     <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">
       <span></span><span></span><span></span>
@@ -199,6 +225,7 @@ export function createNavbar(activePage = '') {
       }
     );
   }
+
 }
 
 // ─── Save and restore scroll position per page ───

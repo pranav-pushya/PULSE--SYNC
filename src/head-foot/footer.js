@@ -126,18 +126,32 @@ document.body.insertAdjacentHTML('beforeend', footerHTML);
       'status=no',
     ].join(',');
 
-    const popup = window.open('./feedback.html', 'PulseFeedback', features);
+    // const popup = window.open('./feedback.html', 'PulseFeedback', features);
 
-    // Fallback if popup blocked
-    if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-      window.location.href = '/feedback.html';
-    }
+    // // Fallback if popup blocked
+    // if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+    //   window.location.href = '/feedback.html';
+    // }
 
-    // Alert if popup still null
+    // // Alert if popup still null
+    // if (!popup) {
+    //   console.log('Please allow popups for this site, then click Feedback again.');
+    // }
+
+    // if (popup) popup.focus();
+
+    const popup = window.open(
+      '/feedback.html', 
+      'PulseFeedback', 
+      features
+    );
+
+    // BOM: window.open() — CLO03
+    // If popup blocked, open in new tab silently
     if (!popup) {
-      console.log('Please allow popups for this site, then click Feedback again.');
+      window.open('/feedback.html', '_blank');
+    } else {
+      popup.focus();
     }
-
-    if (popup) popup.focus();
   });
 }
