@@ -150,13 +150,62 @@ async function loadGitHubTrending() {
   const grid = document.getElementById('github-grid');
   if (!grid) return;
   try {
-    const res = await fetch('https://api.github-trending.com/repositories?since=daily', { signal: AbortSignal.timeout(5000) });
+    const res = await fetch('https://api.github.com/search/repositories?q=created:>2024-01-01&sort=stars&order=desc&per_page=6', {
+      headers: {
+        'Accept': 'application/vnd.github.v3+json'
+      },
+      signal: AbortSignal.timeout(5000)
+    });
     if (!res.ok) throw new Error('API failed');
     const data = await res.json();
-    renderGitHubRepos(data.slice(0, 6), grid);
+    const repos = data.items.map(repo => ({
+      name: repo.full_name,
+      description: repo.description || 'No description available',
+      language: repo.language || 'Unknown',
+      stars: repo.stargazers_count,
+      url: repo.html_url,
+      forks: repo.forks_count
+    }));
+    renderGitHubRepos(repos, grid);
   } catch {
     renderGitHubFallback(grid);
   }
+}
+
+function renderGitHubRepos(repos, grid) {
+  const colors = {
+    'TypeScript': '#3178c6',
+    'JavaScript': '#f7df1e',
+    'Python': '#3572a5',
+    'C++': '#f34b7d',
+    'C': '#f1502f',
+    'Rust': '#dea584',
+    'Go': '#00add8',
+    'Java': '#b07219',
+    'HTML': '#e34c26',
+    'CSS': '#563d7c',
+    'Vue': '#41b883',
+    'React': '#61dafb',
+    'Unknown': '#8b949e'
+  };
+
+  grid.innerHTML = repos.map(repo => {
+    const color = colors[repo.language] || '#7c3aed';
+    const starsFormatted = repo.stars >= 1000 ? (repo.stars / 1000).toFixed(0) + 'k' : repo.stars;
+    return `
+      <div class="github-card">
+        <div class="github-card-header">
+          <span class="github-icon">🐙</span>
+          <a href="${repo.url}" target="_blank" class="github-repo-name" style="text-decoration: none; color: inherit;">${repo.name}</a>
+        </div>
+        <p class="github-desc">${repo.description}</p>
+        <div class="github-meta">
+          <span class="github-lang" style="background:${color}22;color:${color};border-color:${color}44">${repo.language}</span>
+          <span class="github-stars">⭐ ${starsFormatted}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderGitHubFallback(grid) {

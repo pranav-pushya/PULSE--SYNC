@@ -5,7 +5,7 @@
 ### Your Real-Time Data Hub — Built for CS Students
 
 > **"The only tab you need between lectures."**
-> Tech news · AI assistant · Live markets · Weather · Space — all in one place.
+> Tech news · AI assistant · Live markets · Weather · Space · Discover CS Trends · Games & more — all in one place.
 
 </div>
 
@@ -31,9 +31,9 @@
 
 ## 📖 About
 
-PULSE-SYNC is a multi-page real-time student dashboard that aggregates live data from 9 public APIs into a single visually immersive interface. Built for CSE students who are tired of switching between 10 different tabs during lectures.
+PULSE-SYNC is a multi-page real-time student dashboard that aggregates live data from multiple public APIs into a single visually immersive interface. Built for CSE students who are tired of switching between multiple tabs during lectures.
 
-**Built as a 1st Year CSE Project — Group 2G3, Chitkara University, Punjab.**
+**Built as a 1st Year CSE Project — Group 2G3(Team-Pulse Sync), Chitkara University, Punjab.**
 
 ---
 
@@ -87,7 +87,7 @@ PULSE-SYNC is a multi-page real-time student dashboard that aggregates live data
 | -------------- | ------------------------------------------------- |
 | **Frontend**   | HTML5, CSS3, Vanilla JavaScript (ES6+)            |
 | **Build Tool** | Vite                                              |
-| **Deployment** | Vercel                                            |
+| **Deployment** | Firebase                                          |
 | **AI**         | Groq API (llama-3.1-8b-instant)                   |
 | **Animation**  | HTML5 Canvas API                                  |
 | **Styling**    | Custom CSS — Glassmorphism + per-page dark themes |
@@ -210,7 +210,7 @@ MIT License — free to use, modify, and distribute.
 
 <div align="center">
 
-**⚡ Built with passion by Group 2G3 — Chitkara University**
+**⚡ Built with passion by Pulse Sync Team — Chitkara University**
 
 [🌐 Live Site](https://pulse-sync-2429.web.app/) · [🐛 Report Bug](https://github.com/pranav-pushya/PULSE--SYNC/issues) · [✨ Request Feature](https://github.com/pranav-pushya/PULSE--SYNC/issues)
 

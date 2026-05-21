@@ -148,6 +148,7 @@ document.body.insertAdjacentHTML('beforeend', footerHTML);
 
     // BOM: window.open() — CLO03
     // If popup blocked, open in new tab silently
+    // if popup is null or undefined, open in new tab silently
     if (!popup) {
       window.open('/feedback.html', '_blank');
     } else {
