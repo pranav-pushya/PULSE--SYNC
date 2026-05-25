@@ -4389,7 +4389,11 @@ body.science-page { background: #020818; color: rgba(255,255,255,0.95); }
 .science-content { max-width: 1200px; margin: 0 auto; padding: 1rem 2rem 4rem; position: relative; z-index: 1; }
 
 .apod-full-card {
-  background: rgba(255,255,255,0.02);
+  position: relative;
+  z-index: 2;
+  background: rgba(8, 12, 35, 0.96);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(124,58,237,0.25);
   border-radius: 20px;
   overflow: hidden;
@@ -4417,7 +4421,11 @@ body.science-page { background: #020818; color: rgba(255,255,255,0.95); }
 .apod-full-explanation { font-size: 0.82rem; color: rgba(255,255,255,0.55); line-height: 1.75; margin: 0; }
 
 .iss-full-card {
-  background: rgba(255,255,255,0.02);
+  position: relative;
+  z-index: 2;
+  background: rgba(8, 12, 35, 0.96);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(124,58,237,0.25);
   border-radius: 20px;
   overflow: hidden;
@@ -5249,6 +5257,11 @@ body.science-page { background: #04030a !important; }
 body.science-page .aurora { display: none !important; }
 body.science-page .science-bg { display: none !important; }
 body.science-page > *:not(#science-bg-canvas) { position: relative; z-index: 1; }
+#science-bg-canvas {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
 
 .aurora { display: none !important; }
 body > *:not(#home-bg-canvas) { position: relative; z-index: 1; }

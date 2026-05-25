@@ -131,32 +131,94 @@ async function loadAPOD() {
 
     if (dateEl) dateEl.textContent = data.date;
 
-    if (data.media_type === 'video') {
-      mediaEl.innerHTML = `
-        <iframe
-          src="${data.url}"
-          class="apod-full-video"
-          allowfullscreen
-          title="${data.title}"
-          loading="lazy"
-          style="opacity:1"
-        ></iframe>`;
-    } else {
-      mediaEl.innerHTML = `
-        <img
-          src="${data.hdurl || data.url}"
-          alt="${data.title}"
-          class="apod-full-image"
-          loading="lazy"
-          style="opacity:1"
-          onerror="this.src='${data.url}'"
-        />`;
+    const apodMediaEl = mediaEl;
+    const mediaUrl = data.url;
+    const mediaType = data.media_type;
+    const title = data.title;
+
+    let mediaHTML = '';
+
+    if (mediaType === 'image') {
+      mediaHTML = `
+        <img 
+          src="${mediaUrl}" 
+          alt="${title}"
+          style="width:100%;border-radius:12px;
+                 max-height:500px;object-fit:cover;
+                 display:block"
+        />
+      `;
+    } else if (mediaType === 'video') {
+      // Check if YouTube or direct video file
+      const isYouTube = mediaUrl.includes('youtube.com') || 
+                        mediaUrl.includes('youtu.be');
+      const isMp4 = mediaUrl.includes('.mp4') || 
+                    mediaUrl.includes('.webm') ||
+                    mediaUrl.includes('.ogg');
+      
+      if (isYouTube) {
+        let embedUrl = mediaUrl;
+        if (mediaUrl.includes('youtube.com/watch')) {
+          embedUrl = mediaUrl.replace('watch?v=', 'embed/');
+        } else if (mediaUrl.includes('youtu.be/')) {
+          const videoId = mediaUrl.split('youtu.be/')[1];
+          embedUrl = `https://www.youtube.com/embed/${videoId}`;
+        }
+        mediaHTML = `
+          <iframe 
+            src="${embedUrl}"
+            width="100%" 
+            height="450"
+            frameborder="0"
+            allowfullscreen
+            style="border-radius:12px;display:block"
+            title="${title}"
+          ></iframe>
+        `;
+      } else if (isMp4) {
+        mediaHTML = `
+          <video 
+            controls 
+            autoplay 
+            muted
+            loop
+            style="width:100%;border-radius:12px;
+                   max-height:500px;display:block"
+          >
+            <source src="${mediaUrl}" type="video/mp4">
+            <p style="color:rgba(255,255,255,0.6)">
+              Your browser does not support this video.
+              <a href="${mediaUrl}" target="_blank" 
+                 style="color:#00f0ff">
+                Watch on NASA
+              </a>
+            </p>
+          </video>
+        `;
+      } else {
+        // Fallback for other video types
+        mediaHTML = `
+          <div style="text-align:center;padding:2rem">
+            <p style="color:rgba(255,255,255,0.7);
+                      margin-bottom:1rem">
+              Today's APOD is a video
+            </p>
+            <a href="${mediaUrl}" target="_blank"
+               style="color:#00f0ff;font-size:1.1rem">
+              ▶ Watch on NASA Website
+            </a>
+          </div>
+        `;
+      }
     }
+
+    // Set the media HTML to the APOD container element
+    apodMediaEl.innerHTML = mediaHTML;
 
     contentEl.innerHTML = `
       <h2 class="apod-full-title">${data.title}</h2>
       ${data.copyright ? `<span class="apod-full-credit">📸 © ${data.copyright.trim()}</span>` : '<span class="apod-full-credit">📸 NASA / Public Domain</span>'}
-      <p class="apod-full-explanation">${data.explanation.slice(0, 300)}${data.explanation.length > 300 ? '...' : ''}</p>
+      <p class="apod-full-explanation">${data.explanation.slice(0, 1000)}${data.explanation.length > 300 ? '...' : ''}</p>
     `;
 
   } catch (err) {
