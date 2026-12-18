@@ -33,7 +33,7 @@
 
 PULSE-SYNC is a multi-page real-time student dashboard that aggregates live data from multiple public APIs into a single visually immersive interface. Built for CSE students who are tired of switching between multiple tabs during lectures.
 
-**Built as a 1st Year CSE Project — Group 2G3(Team-Pulse Sync), Chitkara University, Punjab.**
+**Built as a 1st Year CSE Project by Pranav Pushya — Chitkara University, Punjab.**
 
 ---
 
@@ -41,7 +41,7 @@ PULSE-SYNC is a multi-page real-time student dashboard that aggregates live data
 
 ### 🏠 Home Page
 
-- **PULSE AI Chatbot** — Powered by Groq (llama-3.1-8b), full conversation history
+- **PULSE AI Chatbot** — Powered by Groq (`qwen/qwen3.8-27b`), full conversation history
 - **Live Tech News** — Latest tech headlines
 - **🌤️ Weather Popup** — Draggable modal, GPS auto-detect, city search
 - **Dev Jokes** — Random programming jokes every visit
@@ -88,7 +88,7 @@ PULSE-SYNC is a multi-page real-time student dashboard that aggregates live data
 | **Frontend**   | HTML5, CSS3, Vanilla JavaScript (ES6+)            |
 | **Build Tool** | Vite                                              |
 | **Deployment** | Firebase                                          |
-| **AI**         | Groq API (llama-3.1-8b-instant)                   |
+| **AI**         | Groq API (qwen/qwen3.8-27b)                       |
 | **Animation**  | HTML5 Canvas API                                  |
 | **Styling**    | Custom CSS — Glassmorphism + per-page dark themes |
 
@@ -188,13 +188,9 @@ For Netlify: add keys via **Site Settings → Environment Variables**.
 
 ---
 
-## 👥 Team — Group 2G3
+## 👨‍💻 Author
 
-| Role                          | Name             |
-| ----------------------------- | ---------------- |
-| 🧑‍💻 Team Lead & Developer      | Pranav Pushya    |
-| 🎨 UI Designer                | Shubhangi Savant |
-| 🎨 HTML Structure And Linking | Atharva Bhandari |
+- **Pranav Pushya** — Creator & Developer ([GitHub](https://github.com/pranav-pushya) · [LinkedIn](https://www.linkedin.com/in/pranav-pushya-31a23a386/))
 
 **Institution:** Chitkara University, Punjab  
 **Program:** B.Tech CSE (AI/ML) — Semester 2  
@@ -210,7 +206,7 @@ MIT License — free to use, modify, and distribute.
 
 <div align="center">
 
-**⚡ Built with passion by Pulse Sync Team — Chitkara University**
+**⚡ Built with passion by Pranav Pushya — Chitkara University**
 
 [🌐 Live Site](https://pulse-sync-2429.web.app/) · [🐛 Report Bug](https://github.com/pranav-pushya/PULSE--SYNC/issues) · [✨ Request Feature](https://github.com/pranav-pushya/PULSE--SYNC/issues)
 
