@@ -1,4 +1,5 @@
 // ─── Shared Navigation Bar ───
+import { reverseGeocode, getWeatherCondition } from '../api/api.js';
 
 
 export function createNavbar(activePage = '') {
@@ -150,27 +151,18 @@ export function createNavbar(activePage = '') {
       async (position) => {
         try {
           const { latitude, longitude } = position.coords;
-          const [wRes, cRes] = await Promise.all([
+          const [wRes, place] = await Promise.all([
             fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`),
-            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`)
+            reverseGeocode(latitude, longitude)
           ]);
+          if (!wRes.ok) throw new Error(`HTTP ${wRes.status}`);
           const wData = await wRes.json();
-          const cData = await cRes.json();
           const temp = Math.round(wData.current.temperature_2m);
           const humidity = wData.current.relative_humidity_2m;
           const wind = Math.round(wData.current.wind_speed_10m);
           const code = wData.current.weather_code;
-          const city = cData.address?.city || cData.address?.town || cData.address?.village || 'Your Location';
-          const conditions = {
-            0: { desc: 'Clear Sky', icon: '☀️' },
-            1: { desc: 'Mainly Clear', icon: '🌤️' },
-            2: { desc: 'Partly Cloudy', icon: '⛅' },
-            3: { desc: 'Overcast', icon: '☁️' },
-            61: { desc: 'Rainy', icon: '🌧️' },
-            71: { desc: 'Snowy', icon: '❄️' },
-            95: { desc: 'Thunderstorm', icon: '⛈️' },
-          };
-          const condition = conditions[code] || { desc: 'Unknown', icon: '🌡️' };
+          const city = place.city || 'Your Location';
+          const condition = getWeatherCondition(code);
           weatherContent.innerHTML = `
             <div class="weather-popup-main">
               <div class="weather-popup-icon">${condition.icon}</div>

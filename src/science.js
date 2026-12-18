@@ -118,23 +118,32 @@ function initScienceTabs() {
 // ═══════════════════════════════════════
 // NASA APOD
 // ═══════════════════════════════════════
-async function loadAPOD() {
+async function loadAPOD(retryAttempt = 0) {
   const mediaEl = document.getElementById('apod-media');
   const contentEl = document.getElementById('apod-content');
   const dateEl = document.getElementById('apod-date-badge');
   if (!mediaEl || !contentEl) return;
 
   try {
-    const data = await getNasaAPOD();
-    if (!data) throw new Error('No data');
-    if (data.code === 429 || data.error) throw new Error('Rate limited');
+    const data = await getNasaAPOD(retryAttempt);
+    if (!data) throw new Error('NASA APOD service is temporarily unavailable — please retry');
+    if (data.error) {
+      throw new Error(
+        data.message ||
+        (data.code === 429
+          ? 'NASA API rate limit reached — try again in a few minutes'
+          : 'NASA APOD service is temporarily unavailable — please retry')
+      );
+    }
 
-    if (dateEl) dateEl.textContent = data.date;
+    if (dateEl) {
+      dateEl.textContent = data.sourceLabel ? `${data.date} · ${data.sourceLabel}` : data.date;
+    }
 
     const apodMediaEl = mediaEl;
     const mediaUrl = data.url;
     const mediaType = data.media_type;
-    const title = data.title;
+    const title = data.title || 'Astronomy Picture of the Day';
 
     let mediaHTML = '';
 
@@ -142,7 +151,7 @@ async function loadAPOD() {
       mediaHTML = `
         <img 
           src="${mediaUrl}" 
-          alt="${title}"
+          alt="${title.replace(/"/g, '&quot;')}"
           style="width:100%;border-radius:12px;
                  max-height:500px;object-fit:cover;
                  display:block"
@@ -172,7 +181,7 @@ async function loadAPOD() {
             frameborder="0"
             allowfullscreen
             style="border-radius:12px;display:block"
-            title="${title}"
+            title="${title.replace(/"/g, '&quot;')}"
           ></iframe>
         `;
       } else if (isMp4) {
@@ -215,10 +224,12 @@ async function loadAPOD() {
     // Set the media HTML to the APOD container element
     apodMediaEl.innerHTML = mediaHTML;
 
+    const explanation = data.explanation || '';
+    const credit = data.copyright ? `📸 © ${String(data.copyright).trim()}` : '📸 NASA / Public Domain';
     contentEl.innerHTML = `
-      <h2 class="apod-full-title">${data.title}</h2>
-      ${data.copyright ? `<span class="apod-full-credit">📸 © ${data.copyright.trim()}</span>` : '<span class="apod-full-credit">📸 NASA / Public Domain</span>'}
-      <p class="apod-full-explanation">${data.explanation.slice(0, 1000)}${data.explanation.length > 300 ? '...' : ''}</p>
+      <h2 class="apod-full-title">${title}</h2>
+      <span class="apod-full-credit">${credit}</span>
+      <p class="apod-full-explanation">${explanation.slice(0, 1000)}${explanation.length > 1000 ? '...' : ''}</p>
     `;
 
   } catch (err) {
@@ -229,10 +240,11 @@ async function loadAPOD() {
       </div>`;
     contentEl.innerHTML = `
       <h2 class="apod-full-title">Astronomy Picture of the Day</h2>
-      <span class="apod-full-credit" style="color:#ef4444">⚠️ NASA API rate limit reached — try again in a few minutes</span>
+      <span class="apod-full-credit" style="color:#ef4444">⚠️ ${err.message || 'NASA APOD service is temporarily unavailable — please retry'}</span>
       <p class="apod-full-explanation">The NASA Astronomy Picture of the Day features a different image or photograph of our universe each day, along with a brief explanation written by a professional astronomer.</p>
-      <button onclick="loadAPOD()" style="margin-top:1rem;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);color:#a78bfa;padding:0.5rem 1.25rem;border-radius:8px;cursor:pointer;font-family:inherit">↺ Retry</button>
+      <button id="apod-retry-btn" style="margin-top:1rem;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);color:#a78bfa;padding:0.5rem 1.25rem;border-radius:8px;cursor:pointer;font-family:inherit">↺ Retry</button>
     `;
+    document.getElementById('apod-retry-btn')?.addEventListener('click', () => loadAPOD(retryAttempt + 1));
   }
 }
 

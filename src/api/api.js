@@ -30,19 +30,40 @@ const k2 = 'MR4FcPo8F2ld4';
 const k3 = 'AxuytEiYtVCGkR';
 const NASA_KEY = k1 + k2 + k3;
 
-async function fetchWithTimeout(url, timeout = 2000) {
+async function fetchStatusJson(url, timeout = 8000) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);
   try {
     const res = await fetch(url, { signal: controller.signal });
     clearTimeout(id);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok, status: res.status, data };
   } catch (err) {
     clearTimeout(id);
     console.warn(`Fetch failed for ${url}:`, err.message);
-    return null;
+    return { ok: false, status: 0, data: null };
   }
+}
+
+async function fetchWithTimeout(url, timeout = 8000) {
+  const res = await fetchStatusJson(url, timeout);
+  if (!res.ok) return null;
+  return res.data;
+}
+
+/** Map Open-Meteo WMO weather code to label and emoji icon. */
+export function getWeatherCondition(code) {
+  if (code === 0) return { desc: 'Clear Sky', icon: '☀️' };
+  if (code === 1) return { desc: 'Mostly Clear', icon: '🌤️' };
+  if (code === 2) return { desc: 'Partly Cloudy', icon: '⛅' };
+  if (code <= 3) return { desc: 'Overcast', icon: '☁️' };
+  if (code <= 49) return { desc: 'Foggy', icon: '🌫️' };
+  if (code <= 57) return { desc: 'Drizzle', icon: '🌦️' };
+  if (code <= 67) return { desc: 'Rainy', icon: '🌧️' };
+  if (code <= 77) return { desc: 'Snowy', icon: '❄️' };
+  if (code <= 82) return { desc: 'Rain Showers', icon: '🌦️' };
+  if (code <= 99) return { desc: 'Thunderstorm', icon: '⛈️' };
+  return { desc: 'Unknown', icon: '🌡️' };
 }
 
 // ─── Weather: fetch forecast by coordinates ───
@@ -51,18 +72,61 @@ export async function getWeather(lat, lon) {
   return fetchWithTimeout(url);
 }
 
+/** Forward-geocode a city name using Nominatim with Open-Meteo fallback. */
+export async function geocodeCity(city) {
+  const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(city)}&format=json&limit=1&accept-language=en`;
+  const nom = await fetchWithTimeout(nomUrl, 5000);
+  if (Array.isArray(nom) && nom.length > 0) {
+    const p = nom[0];
+    return {
+      lat: parseFloat(p.lat),
+      lon: parseFloat(p.lon),
+      city: p.display_name.split(',')[0].trim(),
+      country: p.display_name.split(',').slice(-1)[0].trim()
+    };
+  }
+
+  const omUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+  const om = await fetchWithTimeout(omUrl, 5000);
+  const first = om?.results?.[0];
+  if (first) {
+    return {
+      lat: first.latitude,
+      lon: first.longitude,
+      city: first.name,
+      country: first.country || ''
+    };
+  }
+  return null;
+}
+
+/** Reverse-geocode coordinates to city and country with BigDataCloud fallback. */
+export async function reverseGeocode(lat, lon) {
+  const nomUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=en`;
+  const data = await fetchWithTimeout(nomUrl, 4000);
+  if (data?.address) {
+    return {
+      city: data.address.city || data.address.town || data.address.village || data.address.county || data.address.state || 'Your Location',
+      country: data.address.country || ''
+    };
+  }
+
+  const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+  const bdc = await fetchWithTimeout(bdcUrl, 5000);
+  if (bdc && (bdc.city || bdc.locality || bdc.principalSubdivision)) {
+    return {
+      city: bdc.city || bdc.locality || bdc.principalSubdivision || 'Your Location',
+      country: bdc.countryName || ''
+    };
+  }
+
+  return { city: 'Your Location', country: '' };
+}
+
 // ─── Geocoding: get city name from coordinates ───
 export async function getCityName(lat, lon) {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`;
-    const data = await fetchWithTimeout(url);
-    if (data && data.address) {
-      return data.address.city || data.address.town || data.address.village || data.address.state || 'Unknown';
-    }
-    return 'Unknown Location';
-  } catch {
-    return 'Unknown Location';
-  }
+  const place = await reverseGeocode(lat, lon);
+  return place.city || 'Unknown Location';
 }
 
 // ─── News: fetch tech headlines with fallback ───
@@ -71,12 +135,14 @@ export async function getTechNews() {
     const queries = ['technology', 'artificial intelligence', 'programming'];
     const q = queries[Math.floor(Math.random() * queries.length)];
     const res = await fetch(
-      `https://gnews.io/api/v4/search?q=${q}&lang=en&max=8&apikey=c4f4697c27c5ac54b1d7e79421ba4f81`
+      `https://gnews.io/api/v4/search?q=${q}&lang=en&max=8&apikey=c4f4697c27c5ac54b1d7e79421ba4f81`,
+      { signal: AbortSignal.timeout(8000) }
     );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data.articles || !data.articles.length) throw new Error('No articles');
     return data.articles.map(a => ({
-      source: { name: a.source.name },
+      source: { name: a.source?.name || 'Tech News' },
       title: a.title,
       description: a.description,
       url: a.url
@@ -122,10 +188,58 @@ export async function getCryptoPrices() {
   }
 }
 
-// ─── NASA: fetch Astronomy Picture of the Day ───
-export async function getNasaAPOD() {
+async function fetchNasaLibraryFallback(offset = 0) {
+  const dayIndex = Math.floor(Date.now() / 86400000);
+  const queries = ['nebula', 'galaxy'];
+  const q = queries[(dayIndex + offset) % queries.length];
+  const libUrl = `https://images-api.nasa.gov/search?q=${q}&media_type=image&page_size=25`;
+  const res = await fetchStatusJson(libUrl, 8000);
+  if (!res.ok || !res.data?.collection?.items) return null;
+
+  const items = res.data.collection.items.filter(
+    item => item.data?.[0]?.title && item.data?.[0]?.description && item.links?.some(l => l.render === 'image')
+  );
+  if (!items.length) return null;
+
+  const picked = items[(dayIndex + offset) % items.length];
+  const meta = picked.data[0];
+  const imageLink =
+    picked.links.find(l => l.render === 'image' && l.href?.includes('~large')) ||
+    picked.links.find(l => l.render === 'image' && l.href?.includes('~medium')) ||
+    picked.links.find(l => l.render === 'image');
+
+  return {
+    title: meta.title,
+    explanation: String(meta.description).replace(/<[^>]*>/g, '').trim(),
+    date: (meta.date_created || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+    url: imageLink.href,
+    media_type: 'image',
+    copyright: meta.secondary_creator || meta.photographer || `NASA / ${meta.center || 'Image Library'}`,
+    sourceLabel: 'NASA Image Library'
+  };
+}
+
+// ─── NASA: fetch Astronomy Picture of the Day (with NASA Image Library fallback) ───
+export async function getNasaAPOD(retryOffset = 0) {
   const url = `${API.NASA_APOD}?api_key=${NASA_KEY}`;
-  return fetchWithTimeout(url);
+  const primary = await fetchStatusJson(url, 3500);
+
+  if (primary.ok && primary.data && !primary.data.error && !primary.data.code && primary.data.url) {
+    return primary.data;
+  }
+
+  const fallback = await fetchNasaLibraryFallback(retryOffset);
+  if (fallback) {
+    return fallback;
+  }
+
+  return {
+    error: true,
+    code: primary.status || 0,
+    message: primary.status === 429
+      ? 'NASA API rate limit reached — try again in a few minutes'
+      : 'NASA APOD service is temporarily unavailable — please retry'
+  };
 }
 
 
@@ -144,7 +258,7 @@ export async function getProgrammingJoke() {
   return { setup: 'Why do programmers prefer dark mode?', delivery: 'Because light attracts bugs! 🐛' };
 }
 
-// ─── Groq AI Chat (Free, Fast, No Rate Limit Issues) ───
+// ─── Groq AI Chat ───
 export async function sendGeminiMessage(history, userMessage) {
   const k1 = 'gsk_'
   const k2 = 'CtbLrwp2nWFSI1KsZvfUWGdyb3F'
@@ -160,7 +274,7 @@ export async function sendGeminiMessage(history, userMessage) {
     },
     ...history.map(h => ({
       role: h.role === 'model' ? 'assistant' : h.role,
-      content: h.parts[0].text
+      content: h.parts?.[0]?.text || ''
     })),
     {
       role: 'user',
@@ -176,11 +290,12 @@ export async function sendGeminiMessage(history, userMessage) {
         'Authorization': `Bearer ${API_KEY}`
       },
       body: JSON.stringify({
-        model: 'llama-3.1-8b-instant',
+        model: 'qwen/qwen3.8-27b',
         messages,
-        max_tokens: 300,
+        max_tokens: 350,
         temperature: 0.7
-      })
+      }),
+      signal: AbortSignal.timeout(12000)
     });
 
     if (!res.ok) throw new Error(`Groq API error: ${res.status}`);

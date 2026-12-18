@@ -1,7 +1,7 @@
 import { createNavbar } from './head-foot/navbar.js';
 import { createFooter } from './head-foot/footer.js';
 import { initScrollReveal, initParticles, typeWriter, initTiltCards } from './api/animations.js';
-import { getProgrammingJoke, getTechNews, sendGeminiMessage } from './api/api.js';
+import { getProgrammingJoke, getTechNews, sendGeminiMessage, geocodeCity, reverseGeocode, getWeatherCondition } from './api/api.js';
 
 
 // ═══════════════════════════════════════
@@ -234,45 +234,19 @@ function initCardSpotlight() {
 // Draggable popup with Open-Meteo API
 // ═══════════════════════════════════════
 
-function getWeatherEmoji(code) {
-  if (code === 0) return '☀️';
-  if (code <= 2) return '⛅';
-  if (code === 3) return '☁️';
-  if (code <= 49) return '🌫️';
-  if (code <= 57) return '🌦️';
-  if (code <= 67) return '🌧️';
-  if (code <= 77) return '❄️';
-  if (code <= 82) return '🌦️';
-  if (code <= 99) return '⛈️';
-  return '🌡️';
-}
-
-function getWeatherDesc(code) {
-  if (code === 0) return 'Clear Sky';
-  if (code === 1) return 'Mostly Clear';
-  if (code === 2) return 'Partly Cloudy';
-  if (code === 3) return 'Overcast';
-  if (code <= 49) return 'Foggy';
-  if (code <= 57) return 'Drizzle';
-  if (code <= 67) return 'Rainy';
-  if (code <= 77) return 'Snowy';
-  if (code <= 82) return 'Rain Showers';
-  if (code <= 99) return 'Thunderstorm';
-  return 'Unknown';
-}
-
 async function fetchWeatherCoords(lat, lon, city, country) {
   const body = document.getElementById('weather-body');
   if (!body) return;
   body.innerHTML = `<p style="color:rgba(255,255,255,0.35);font-size:13px;">Loading weather data...</p>`;
   try {
     const res = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`,
+      { signal: AbortSignal.timeout(8000) }
     );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const c = data.current;
-    const emoji = getWeatherEmoji(c.weather_code);
-    const desc = getWeatherDesc(c.weather_code);
+    const { icon: emoji, desc } = getWeatherCondition(c.weather_code);
     body.innerHTML = `
       <div style="text-align:center;width:100%;">
         <div style="font-size:17px;font-weight:700;color:#fff;margin-bottom:2px;">${city}</div>
@@ -310,20 +284,13 @@ async function weatherSearchCity() {
   const body = document.getElementById('weather-body');
   if (body) body.innerHTML = `<p style="color:rgba(255,255,255,0.35);font-size:13px;">Searching "${city}"...</p>`;
   try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(city)}&format=json&limit=1`,
-      { headers: { 'Accept-Language': 'en' } }
-    );
-    const data = await res.json();
-    if (!data.length) {
+    const place = await geocodeCity(city);
+    if (!place) {
       const b = document.getElementById('weather-body');
       if (b) b.innerHTML = `<p style="color:#f87171;font-size:13px;">City not found. Try a different name.</p>`;
       return;
     }
-    const p = data[0];
-    const cityName = p.display_name.split(',')[0].trim();
-    const countryName = p.display_name.split(',').slice(-1)[0].trim();
-    await fetchWeatherCoords(parseFloat(p.lat), parseFloat(p.lon), cityName, countryName);
+    await fetchWeatherCoords(place.lat, place.lon, place.city, place.country);
   } catch {
     const b = document.getElementById('weather-body');
     if (b) b.innerHTML = `<p style="color:#f87171;font-size:13px;">⚠️ Search failed. Check your connection.</p>`;
@@ -348,18 +315,8 @@ function initWeatherModal() {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
-          try {
-            const r = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json`,
-              { headers: { 'Accept-Language': 'en' } }
-            );
-            const d = await r.json();
-            const city = d.address.city || d.address.town || d.address.village || d.address.county || 'Your Location';
-            const country = d.address.country || '';
-            await fetchWeatherCoords(pos.coords.latitude, pos.coords.longitude, city, country);
-          } catch {
-            await fetchWeatherCoords(pos.coords.latitude, pos.coords.longitude, 'Your Location', '');
-          }
+          const { city, country } = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+          await fetchWeatherCoords(pos.coords.latitude, pos.coords.longitude, city, country);
         },
         async () => {
           // Geolocation denied — fallback to New Delhi
